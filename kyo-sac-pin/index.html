@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theo dõi sạc pin Kyo</title>
+<meta name="claude:search" content="Ứng dụng theo dõi sạc pin xe máy điện VinFast Kyo (pin LFP 1,5 kWh): nhập % pin hiện tại và % muốn sạc tới để tính thời gian sạc, giờ rút sạc, điện năng và tiền điện. Có hẹn giờ chờ pin nguội 30 phút sau khi chạy rồi mới cắm sạc, chuông báo khi đến giờ rút sạc và nhật ký các lần sạc. Giao diện nền xanh đại dương với vòng pin lớn.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0f3157;--line:#1f4a78;--ink:#fff;--mut:#a9c4e0;--sky:#8fd3ff;--pink:#ff5c8a;--ok:#7ee0b0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:4px 0 6px}
+h2{font-size:22px;font-weight:600;margin:0 0 12px}
+p{margin:0 0 10px}
+.mut{color:var(--mut)}
+.small{font-size:13px;color:var(--mut)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center;padding:18px 0 26px;border-bottom:1px solid var(--line)}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.ringbox{position:relative;width:min(380px,82vw);aspect-ratio:1;margin:0 auto}
+.ringbox svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ringtxt{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.big{font-size:clamp(48px,11vw,84px);font-weight:800;line-height:1}
+.state{font-size:15px;color:var(--sky);margin-top:6px}
+.cd{font-size:clamp(28px,5vw,40px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.strip{background:var(--bg2);border-top:1px solid var(--line);margin:0 -16px;padding:22px 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:12px}
+.row>div{flex:1 1 120px}
+input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--sky)}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+button{font:inherit;font-weight:600;min-height:44px;padding:10px 18px;border-radius:999px;border:0;cursor:pointer;background:var(--sky);color:#0a2540}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.hot{background:var(--pink);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin:14px 0}
+.kpi b{display:block;font-size:28px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi.acc b{color:var(--pink)}
+.bars{margin:10px 0 4px}
+.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;background:var(--bg)}
+.bar i{display:block;height:100%}
+.legend{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mut);font-size:13px}
+.scroll{overflow-x:auto}
+.alarm{position:fixed;inset:0;background:rgba(10,37,64,.92);display:none;place-content:center;text-align:center;padding:24px;z-index:9}
+.alarm.on{display:grid}
+.alarm .box{background:var(--pink);border-radius:20px;padding:28px 24px;max-width:420px}
+.alarm h3{font-size:30px;margin:0 0 8px;line-height:1.1}
+.alarm button{background:#fff;color:#0a2540;margin-top:14px}
+.pulse{animation:p 1s infinite}
+@keyframes p{50%{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<section class="hero">
+  <div class="ringbox">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="86" fill="none" stroke="#1f4a78" stroke-width="16"/>
+      <circle id="arcT" cx="100" cy="100" r="86" fill="none" stroke="#ff5c8a" stroke-width="16" stroke-dasharray="0 999" opacity=".55"/>
+      <circle id="arc" cx="100" cy="100" r="86" fill="none" stroke="#8fd3ff" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 999"/>
+    </svg>
+    <div class="ringtxt">
+      <div class="big" id="socBig">50%</div>
+      <div class="state" id="stateTxt">Chưa sạc</div>
+      <div class="cd" id="cdTxt"></div>
+    </div>
+  </div>
+  <div>
+    <h1>Sạc pin Kyo, rút đúng giờ</h1>
+    <p class="mut">Pin LFP 1,5 kWh · sạc đầy 0→100% tại nhà khoảng 4,5 giờ. Nhập mức pin, chọn mức muốn sạc tới, ứng dụng tính giờ rút sạc và kêu chuông nhắc bạn.</p>
+    <div class="kpis">
+      <div class="kpi acc"><b id="kDur">–</b><span>Thời gian sạc</span></div>
+      <div class="kpi"><b id="kEnd">–</b><span>Giờ rút sạc (nếu cắm ngay)</span></div>
+      <div class="kpi"><b id="kKwh">–</b><span>Điện lấy từ lưới</span></div>
+      <div class="kpi"><b id="kCost">–</b><span>Tiền điện ước tính</span></div>
+    </div>
+    <div class="btns">
+      <button id="bStart">Bắt đầu sạc &amp; hẹn giờ</button>
+      <button id="bStop" class="hot" disabled>Đã rút sạc</button>
+    </div>
+    <p class="small" id="hint" style="margin-top:10px"></p>
+  </div>
+</section>
+
+<div class="strip">
+<div class="grid">
+  <section>
+    <h2>Mức pin</h2>
+    <div class="row">
+      <div><label for="from">Pin hiện tại (%)</label><input id="from" type="number" min="0" max="100" value="50" inputmode="numeric"></div>
+      <div><label for="to">Sạc tới (%)</label><input id="to" type="number" min="1" max="100" value="90" inputmode="numeric"></div>
+    </div>
+    <label for="toR">Kéo nhanh mức sạc tới</label>
+    <input id="toR" type="range" min="1" max="100" value="90">
+    <div class="btns" style="margin-top:8px" id="presets"></div>
+    <div class="bars">
+      <div class="bar" id="bar"></div>
+      <div class="legend"><span>0%</span><span>100%</span></div>
+      <p class="small">Xanh: pha sạc nhanh (dưới 80%) · Hồng: pha sạc chậm (trên 80%)</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Chờ pin nguội trước khi cắm</h2>
+    <p class="mut">Vừa chạy ngoài đường về, pin và bộ điều khiển còn nóng. Bấm nút để đếm ngược trước khi cắm sạc.</p>
+    <div class="row">
+      <div><label for="coolMin">Thời gian chờ (phút)</label><input id="coolMin" type="number" min="1" max="120" value="30" inputmode="numeric"></div>
+      <div><button id="bCool" style="width:100%">Vừa đi về – bắt đầu chờ</button></div>
+    </div>
+    <div class="kpis" style="margin-top:4px">
+      <div class="kpi acc"><b id="coolCd">–</b><span>Còn lại</span></div>
+      <div class="kpi"><b id="coolAt">–</b><span>Được cắm sạc lúc</span></div>
+    </div>
+    <div class="btns"><button id="bCoolStop" class="alt" disabled>Huỷ chờ</button><button id="bChain" class="alt">Hết giờ chờ thì tự hẹn sạc: <span id="chainTxt">Tắt</span></button></div>
+  </section>
+
+  <section>
+    <h2>Thông số (chỉnh theo xe của bạn)</h2>
+    <div class="row">
+      <div><label for="cap">Dung lượng pin (kWh)</label><input id="cap" type="number" step="0.1" min="0.5" value="1.5"></div>
+      <div><label for="full">Sạc đầy 0→100% (giờ)</label><input id="full" type="number" step="0.1" min="1" value="4.5"></div>
+    </div>
+    <div class="row">
+      <div><label for="eff">Hiệu suất sạc (%)</label><input id="eff" type="number" min="50" max="100" value="88"></div>
+      <div><label for="price">Giá điện (đ/kWh)</label><input id="price" type="number" step="10" min="0" value="3000"></div>
+    </div>
+    <div class="row">
+      <div><label for="slow">Pha trên 80% chậm hơn (lần)</label><input id="slow" type="number" step="0.1" min="1" max="4" value="1.6"></div>
+      <div><label for="early">Nhắc trước khi đủ (phút)</label><input id="early" type="number" min="0" max="60" value="5"></div>
+    </div>
+    <p class="small">Sau vài lần sạc, hãy so giờ thực tế với giờ dự tính và chỉnh “Sạc đầy 0→100%” cho khớp với bộ sạc của bạn.</p>
+  </section>
+</div>
+</div>
+
+<section style="padding-top:26px">
+  <h2>Nhật ký sạc</h2>
+  <p class="small" id="sumTxt"></p>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Ngày</th><th>Từ → tới</th><th>Thời gian</th><th>kWh lưới</th><th>Tiền điện</th><th></th></tr></thead>
+    <tbody id="log"></tbody>
+  </table>
+  </div>
+  <div class="btns" style="margin-top:12px"><button id="bCopy" class="alt">Sao chép nhật ký</button><button id="bClear" class="alt">Xoá nhật ký</button></div>
+  <p class="small" style="margin-top:18px">Lưu ý: chuông chỉ kêu khi trang này còn mở (để màn hình sáng hoặc mở trên máy tính). Hãy đặt thêm báo thức điện thoại theo “Giờ rút sạc” cho chắc. Thông số pin lấy từ công bố của VinFast; giá điện là giá giả định — kiểm tra lại biểu giá EVN hiện hành.</p>
+</section>
+</main>
+
+<div class="alarm" id="alarm" role="alertdialog" aria-labelledby="alT"><div class="box pulse"><h3 id="alT">Đến giờ!</h3><p id="alP"></p><button id="bAlOk">Tôi biết rồi</button></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='kyo-charge-v1';
+let st={from:50,to:90,cap:1.5,full:4.5,eff:88,price:3000,slow:1.6,early:5,coolMin:30,chain:false,charge:null,cool:null,log:[]};
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const fields=['from','to','cap','full','eff','price','slow','early','coolMin'];
+fields.forEach(f=>$(f).value=st[f]);
+$('toR').value=st.to;
+
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+// phút cho mỗi % ở pha nhanh (0-80%), pha 80-100% chậm hơn st.slow lần
+const perPct=()=>st.full*60/(80+20*st.slow);
+const minsBetween=(a,b)=>{if(b<=a)return 0;const p=perPct();const fast=Math.max(0,Math.min(b,80)-a);const slow=Math.max(0,b-Math.max(a,80));return fast*p+slow*p*st.slow};
+const socAfter=(a,mins)=>{const p=perPct();let s=a,m=mins;if(s<80){const need=(80-s)*p;if(m<=need)return s+m/p;m-=need;s=80}return Math.min(100,s+m/(p*st.slow))};
+const kwh=(a,b)=>st.cap*Math.max(0,b-a)/100/(st.eff/100);
+const fmtDur=m=>{m=Math.round(m);const h=Math.floor(m/60),mm=m%60;return h?`${h} giờ ${mm} ph`:`${mm} phút`};
+const fmtCd=ms=>{ms=Math.max(0,ms);const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':':'')+String(m).padStart(h?2:1,'0')+':'+String(x).padStart(2,'0')};
+const fmtT=t=>new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+const fmtD=t=>new Date(t).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'})+' '+fmtT(t);
+const vnd=n=>Math.round(n).toLocaleString('vi-VN')+' đ';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// âm thanh: tạo AudioContext khi người dùng bấm
+let ac=null;
+const unlock=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
+let beepT=null;
+const beep=()=>{if(!ac)return;try{const t=ac.currentTime;[0,.25,.5].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.4,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+.22)})}catch(e){}};
+const ring=(title,msg)=>{$('alT').textContent=title;$('alP').textContent=msg;$('alarm').classList.add('on');beep();clearInterval(beepT);beepT=setInterval(beep,1500);try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}};
+$('bAlOk').onclick=()=>{$('alarm').classList.remove('on');clearInterval(beepT)};
+
+const C=2*Math.PI*86;
+const setArc=(el,pct)=>el.setAttribute('stroke-dasharray',`${C*pct/100} ${C}`);
+
+function plan(){
+  const a=clamp(+st.from,0,100),b=clamp(+st.to,0,100);
+  const m=minsBetween(a,b),k=kwh(a,b);
+  $('kDur').textContent=b>a?fmtDur(m):'–';
+  $('kEnd').textContent=b>a?fmtT(Date.now()+m*60000):'–';
+  $('kKwh').textContent=b>a?k.toFixed(2)+' kWh':'–';
+  $('kCost').textContent=b>a?vnd(k*st.price):'–';
+  const p=perPct(),tot=minsBetween(0,100);
+  const f=Math.max(0,Math.min(b,80)-a)*p,s=Math.max(0,b-Math.max(a,80))*p*st.slow;
+  $('bar').innerHTML=`<i style="width:${a}%;background:#1f4a78"></i><i style="width:${Math.max(0,Math.min(b,80)-a)}%;background:var(--sky)"></i><i style="width:${Math.max(0,b-Math.max(a,80))}%;background:var(--pink)"></i>`;
+  $('bar').title=`Pha nhanh ${fmtDur(f)}, pha chậm ${fmtDur(s)}`;
+  $('hint').textContent=b>a?`Từ ${a}% lên ${b}%: ${fmtDur(f)} ở pha nhanh${s?` + ${fmtDur(s)} ở pha chậm trên 80%`:''}. Sạc đầy 0→100% mất ${fmtDur(tot)}.`:'Mức “sạc tới” phải lớn hơn pin hiện tại.';
+  $('bStart').disabled=!!st.charge||b<=a;
+}
+
+function tick(){
+  const now=Date.now();
+  // sạc
+  if(st.charge){
+    const c=st.charge,el=(now-c.start)/60000,soc=socAfter(c.from,el);
+    const left=c.end-now;
+    $('socBig').textContent=Math.floor(Math.min(soc,c.to))+'%';
+    $('stateTxt').textContent=left>0?`Đang sạc ${c.from}% → ${c.to}% · rút lúc ${fmtT(c.end)}`:'Đã đủ – rút sạc!';
+    $('cdTxt').textContent=left>0?fmtCd(left):'00:00';
+    setArc($('arc'),Math.min(soc,c.to));setArc($('arcT'),c.to);
+    if(!c.warned&&st.early>0&&left<=st.early*60000&&left>0){c.warned=1;save();ring('Sắp đủ pin',`Còn khoảng ${st.early} phút nữa pin đạt ${c.to}%. Chuẩn bị rút sạc.`)}
+    if(!c.done&&left<=0){c.done=1;save();ring('Rút sạc ngay',`Pin đã đạt khoảng ${c.to}%. Bấm “Đã rút sạc” để lưu nhật ký.`)}
+    document.title=left>0?`${fmtCd(left)} · sạc Kyo`:'RÚT SẠC! · Kyo';
+  }else{
+    $('socBig').textContent=clamp(+st.from,0,100)+'%';
+    $('stateTxt').textContent=st.cool?'Đang chờ pin nguội':'Chưa sạc';
+    $('cdTxt').textContent='';
+    setArc($('arc'),clamp(+st.from,0,100));setArc($('arcT'),clamp(+st.to,0,100));
+    document.title='Theo dõi sạc pin Kyo';
+  }
+  // chờ nguội
+  if(st.cool){
+    const left=st.cool.end-now;
+    $('coolCd').textContent=fmtCd(left);$('coolAt').textContent=fmtT(st.cool.end);
+    if(!st.charge)$('cdTxt').textContent=fmtCd(left);
+    if(left<=0){st.cool=null;save();
+      if(st.chain&&!st.charge&&+st.to>+st.from){startCharge();ring('Đã hết thời gian chờ','Pin đã nguội. Đã tự hẹn giờ sạc – hãy cắm sạc ngay bây giờ.')}
+      else ring('Được cắm sạc rồi',`Đã chờ đủ ${st.coolMin} phút. Bạn có thể cắm sạc.`);
+    }
+  }else{$('coolCd').textContent='–';$('coolAt').textContent='–'}
+  $('bCool').disabled=!!st.cool;$('bCoolStop').disabled=!st.cool;
+  $('bStop').disabled=!st.charge;
+  $('chainTxt').textContent=st.chain?'Bật':'Tắt';
+}
+
+function startCharge(){
+  const a=clamp(+st.from,0,100),b=clamp(+st.to,0,100);if(b<=a)return;
+  const now=Date.now();st.charge={from:a,to:b,start:now,end:now+minsBetween(a,b)*60000};save();plan();tick();
+}
+$('bStart').onclick=()=>{unlock();if(st.cool&&!window._ok){$('hint').textContent='Đang trong thời gian chờ pin nguội. Bấm lại lần nữa nếu vẫn muốn sạc ngay.';window._ok=1;return}window._ok=0;startCharge()};
+$('bStop').onclick=()=>{
+  unlock();const c=st.charge;if(!c)return;const now=Date.now();
+  const soc=Math.round(Math.min(c.to,socAfter(c.from,(now-c.start)/60000)));
+  st.log.unshift({t:c.start,from:c.from,to:soc,mins:Math.round((now-c.start)/60000),kwh:+kwh(c.from,soc).toFixed(3),cost:Math.round(kwh(c.from,soc)*st.price)});
+  st.from=soc;$('from').value=soc;st.charge=null;$('alarm').classList.remove('on');clearInterval(beepT);save();plan();renderLog();tick();
+};
+$('bCool').onclick=()=>{unlock();st.cool={end:Date.now()+clamp(+st.coolMin,1,120)*60000};save();tick()};
+$('bCoolStop').onclick=()=>{st.cool=null;save();tick()};
+$('bChain').onclick=()=>{unlock();st.chain=!st.chain;save();tick()};
+
+fields.forEach(f=>$(f).addEventListener('input',()=>{const v=parseFloat($(f).value);if(!isNaN(v)){st[f]=v;if(f==='to')$('toR').value=v;save();plan();tick()}}));
+$('toR').addEventListener('input',()=>{st.to=+$('toR').value;$('to').value=st.to;save();plan();tick()});
+$('presets').innerHTML=[80,90,100].map(v=>`<button class="alt" data-v="${v}">Tới ${v}%</button>`).join('');
+$('presets').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){st.to=+v;$('to').value=v;$('toR').value=v;save();plan();tick()}});
+
+function renderLog(){
+  $('log').innerHTML=st.log.map((r,i)=>`<tr><td>${esc(fmtD(r.t))}</td><td>${+r.from}% → ${+r.to}%</td><td>${esc(fmtDur(r.mins))}</td><td>${(+r.kwh).toFixed(2)}</td><td>${esc(vnd(r.cost))}</td><td><button class="alt" data-del="${i}" aria-label="Xoá dòng">Xoá</button></td></tr>`).join('')||'<tr><td colspan="6" class="mut">Chưa có lần sạc nào. Bấm “Đã rút sạc” sau mỗi lần sạc để lưu.</td></tr>';
+  const k=st.log.reduce((s,r)=>s+ +r.kwh,0),c=st.log.reduce((s,r)=>s+ +r.cost,0);
+  $('sumTxt').textContent=st.log.length?`${st.log.length} lần sạc · tổng ${k.toFixed(2)} kWh · ${vnd(c)}`:'';
+}
+$('log').addEventListener('click',e=>{const i=e.target.dataset.del;if(i!==undefined){st.log.splice(+i,1);save();renderLog()}});
+let clr=0;
+$('bClear').onclick=()=>{if(!clr){clr=1;$('bClear').textContent='Bấm lần nữa để xoá hết';setTimeout(()=>{clr=0;$('bClear').textContent='Xoá nhật ký'},3000);return}st.log=[];save();renderLog();clr=0;$('bClear').textContent='Xoá nhật ký'};
+$('bCopy').onclick=async()=>{const txt=['Ngày\tTừ\tTới\tPhút\tkWh\tTiền (đ)',...st.log.map(r=>`${fmtD(r.t)}\t${r.from}\t${r.to}\t${r.mins}\t${r.kwh}\t${r.cost}`)].join('\n');try{await navigator.clipboard.writeText(txt);$('bCopy').textContent='Đã sao chép'}catch(e){$('bCopy').textContent='Không sao chép được'}setTimeout(()=>$('bCopy').textContent='Sao chép nhật ký',2000)};
+
+plan();renderLog();tick();
+setInterval(()=>{tick();if(!st.charge)plan()},1000);
+}
+</script>
+</body>
+</html>
