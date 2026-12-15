@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Theo dõi sạc pin Kyo</title>
-<meta name="claude:search" content="Ứng dụng theo dõi sạc pin xe máy điện VinFast Kyo (pin LFP 1,5 kWh): nhập % pin hiện tại và % muốn sạc tới để tính thời gian sạc, giờ rút sạc, điện năng và tiền điện. Có hẹn giờ chờ pin nguội 30 phút sau khi chạy rồi mới cắm sạc, chuông báo khi đến giờ rút sạc và nhật ký các lần sạc. Giao diện nền xanh đại dương với vòng pin lớn.">
+<meta name="claude:search" content="Ứng dụng theo dõi sạc pin xe máy điện VinFast Kyo (pin LFP 1,5 kWh): nhập % pin hiện tại và % muốn sạc tới để tính thời gian sạc, giờ rút sạc, điện năng và tiền điện. Có hẹn giờ chờ pin nguội 30 phút, chuông báo, nhật ký sạc, đồng bộ giữa điện thoại và máy tính, thêm nhắc vào lịch và cài làm ứng dụng máy tính. Giao diện nền xanh đại dương với vòng pin lớn.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications","menu-bar"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -91,6 +92,8 @@ th{font-weight:600;color:var(--mut);font-size:13px}
       <button id="bStop" class="hot" disabled>Đã rút sạc</button>
     </div>
     <p class="small" id="hint" style="margin-top:10px"></p>
+    <div class="btns" style="margin-top:6px"><button id="bIcs" class="alt" hidden>Thêm giờ rút sạc vào lịch điện thoại</button><button id="bInstall" class="alt" hidden>Cài làm ứng dụng trên máy tính</button><button id="bNotif" class="alt" hidden>Bật thông báo máy tính</button></div>
+    <p class="small" id="syncTxt">Đồng bộ: chỉ lưu trên thiết bị này</p>
   </div>
 </section>
 
@@ -155,7 +158,7 @@ th{font-weight:600;color:var(--mut);font-size:13px}
   </table>
   </div>
   <div class="btns" style="margin-top:12px"><button id="bCopy" class="alt">Sao chép nhật ký</button><button id="bClear" class="alt">Xoá nhật ký</button></div>
-  <p class="small" style="margin-top:18px">Lưu ý: chuông chỉ kêu khi trang này còn mở (để màn hình sáng hoặc mở trên máy tính). Hãy đặt thêm báo thức điện thoại theo “Giờ rút sạc” cho chắc. Thông số pin lấy từ công bố của VinFast; giá điện là giá giả định — kiểm tra lại biểu giá EVN hiện hành.</p>
+  <p class="small" style="margin-top:18px">Lưu ý: chuông trong trang chỉ kêu khi trang còn mở. Trên máy tính, cài làm ứng dụng để có thông báo hệ thống; trên điện thoại, bấm “Thêm giờ rút sạc vào lịch điện thoại” để lịch tự nhắc kể cả khi đã đóng Claude. Thông số pin lấy từ công bố của VinFast; giá điện là giá giả định — kiểm tra lại biểu giá EVN hiện hành.</p>
 </section>
 </main>
 
@@ -167,7 +170,9 @@ const $=id=>document.getElementById(id);
 const KEY='kyo-charge-v1';
 let st={from:50,to:90,cap:1.5,full:4.5,eff:88,price:3000,slow:1.6,early:5,coolMin:30,chain:false,charge:null,cool:null,log:[]};
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+let pushT=null,dbRef=null;
+const save=()=>{st.u=Date.now();try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}if(dbRef){clearTimeout(pushT);pushT=setTimeout(()=>{const o=JSON.parse(JSON.stringify(st));o.log=o.log.slice(0,300);dbRef.set(o).then(()=>$('syncTxt').textContent='Đồng bộ: đã lưu lên tài khoản Claude · '+fmtT(Date.now())).catch(()=>$('syncTxt').textContent='Đồng bộ: lỗi, đang lưu tạm trên máy')},600)}};
+const rung=new Set();let dk=null;
 const fields=['from','to','cap','full','eff','price','slow','early','coolMin'];
 fields.forEach(f=>$(f).value=st[f]);
 $('toR').value=st.to;
@@ -190,7 +195,7 @@ let ac=null;
 const unlock=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
 let beepT=null;
 const beep=()=>{if(!ac)return;try{const t=ac.currentTime;[0,.25,.5].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.4,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+.22)})}catch(e){}};
-const ring=(title,msg)=>{$('alT').textContent=title;$('alP').textContent=msg;$('alarm').classList.add('on');beep();clearInterval(beepT);beepT=setInterval(beep,1500);try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}};
+const ring=(title,msg)=>{$('alT').textContent=title;$('alP').textContent=msg;$('alarm').classList.add('on');beep();clearInterval(beepT);beepT=setInterval(beep,1500);try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}if(dk?.notification)dk.notification.show({body:title+': '+msg}).catch(()=>{});try{dk?.window?.show()}catch(e){}};
 $('bAlOk').onclick=()=>{$('alarm').classList.remove('on');clearInterval(beepT)};
 
 const C=2*Math.PI*86;
@@ -221,8 +226,8 @@ function tick(){
     $('stateTxt').textContent=left>0?`Đang sạc ${c.from}% → ${c.to}% · rút lúc ${fmtT(c.end)}`:'Đã đủ – rút sạc!';
     $('cdTxt').textContent=left>0?fmtCd(left):'00:00';
     setArc($('arc'),Math.min(soc,c.to));setArc($('arcT'),c.to);
-    if(!c.warned&&st.early>0&&left<=st.early*60000&&left>0){c.warned=1;save();ring('Sắp đủ pin',`Còn khoảng ${st.early} phút nữa pin đạt ${c.to}%. Chuẩn bị rút sạc.`)}
-    if(!c.done&&left<=0){c.done=1;save();ring('Rút sạc ngay',`Pin đã đạt khoảng ${c.to}%. Bấm “Đã rút sạc” để lưu nhật ký.`)}
+    if(!rung.has('w'+c.start)&&st.early>0&&left<=st.early*60000&&left>0){rung.add('w'+c.start);ring('Sắp đủ pin',`Còn khoảng ${st.early} phút nữa pin đạt ${c.to}%. Chuẩn bị rút sạc.`)}
+    if(!rung.has('d'+c.start)&&left<=0){rung.add('d'+c.start);ring('Rút sạc ngay',`Pin đã đạt khoảng ${c.to}%. Bấm “Đã rút sạc” để lưu nhật ký.`)}
     document.title=left>0?`${fmtCd(left)} · sạc Kyo`:'RÚT SẠC! · Kyo';
   }else{
     $('socBig').textContent=clamp(+st.from,0,100)+'%';
@@ -277,7 +282,82 @@ $('bClear').onclick=()=>{if(!clr){clr=1;$('bClear').textContent='Bấm lần n�
 $('bCopy').onclick=async()=>{const txt=['Ngày\tTừ\tTới\tPhút\tkWh\tTiền (đ)',...st.log.map(r=>`${fmtD(r.t)}\t${r.from}\t${r.to}\t${r.mins}\t${r.kwh}\t${r.cost}`)].join('\n');try{await navigator.clipboard.writeText(txt);$('bCopy').textContent='Đã sao chép'}catch(e){$('bCopy').textContent='Không sao chép được'}setTimeout(()=>$('bCopy').textContent='Sao chép nhật ký',2000)};
 
 plan();renderLog();tick();
-setInterval(()=>{tick();if(!st.charge)plan()},1000);
+setInterval(()=>{tick();trayTick();if(!st.charge)plan()},1000);
+
+// ===== Lịch điện thoại (.ics) =====
+const icsT=t=>new Date(t).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+const makeIcs=(at,title,desc,warnMin)=>['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//kyo-sac//VI','BEGIN:VEVENT','UID:kyo-'+at+'@sac','DTSTAMP:'+icsT(Date.now()),'DTSTART:'+icsT(at),'DTEND:'+icsT(at+5*60000),'SUMMARY:'+title,'DESCRIPTION:'+desc,
+  ...(warnMin>0?['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+title,'TRIGGER:-PT'+warnMin+'M','END:VALARM']:[]),
+  'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+title,'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+let dl=null;
+$('bIcs').onclick=async()=>{
+  const c=st.charge,a=clamp(+st.from,0,100),b=clamp(+st.to,0,100);
+  let at,title,desc,warn=0;
+  if(c){at=c.end;title=`Rút sạc xe Kyo (${c.to}%)`;desc=`Sạc ${c.from}% lên ${c.to}%`;warn=st.early}
+  else if(st.cool&&st.cool.end>Date.now()){at=st.cool.end;title='Được cắm sạc xe Kyo';desc='Pin đã nguội đủ thời gian chờ'}
+  else{at=Date.now()+minsBetween(a,b)*60000;title=`Rút sạc xe Kyo (${b}%)`;desc=`Nếu cắm ngay: sạc ${a}% lên ${b}%`;warn=st.early}
+  const fn='nhac-sac-kyo-'+new Date(at).toTimeString().slice(0,5).replace(':','h')+'.ics';
+  try{await dl.save({filename:fn,data:new Blob([makeIcs(at,title,desc,warn)],{type:'text/calendar'})});$('bIcs').textContent='Đã tạo – mở file để thêm vào lịch'}
+  catch(e){$('bIcs').textContent=`Không tải được – hãy đặt báo thức lúc ${fmtT(at)}`}
+  setTimeout(()=>$('bIcs').textContent='Thêm giờ rút sạc vào lịch điện thoại',4000);
+};
+
+// ===== Ứng dụng máy tính =====
+let trayLast='';
+function trayTick(){
+  if(!dk?.tray)return;
+  let t='Kyo';
+  if(st.charge){const l=st.charge.end-Date.now();t=l>0?`Kyo ${Math.ceil(l/60000)}′`:'Kyo RÚT SẠC'}
+  else if(st.cool&&st.cool.end>Date.now())t=`Kyo nguội ${Math.ceil((st.cool.end-Date.now())/60000)}′`;
+  if(t===trayLast)return;trayLast=t;
+  dk.tray.set({title:t,icon:trayIcon,toolTip:st.charge?`Rút sạc lúc ${fmtT(st.charge.end)}`:'Theo dõi sạc pin Kyo',click:()=>dk.window.show()}).catch(()=>{});
+  dk.app.dock.setBadge(t==='Kyo'?'':t.replace('Kyo ','')).catch(()=>{});
+}
+const drawIcon=(sz,tpl)=>{const c=document.createElement('canvas');c.width=c.height=sz;const g=c.getContext('2d'),u=sz/256;
+  if(!tpl){g.fillStyle='#0a2540';g.beginPath();g.roundRect(0,0,sz,sz,56*u);g.fill()}
+  g.strokeStyle=tpl?'#000':'#8fd3ff';g.lineWidth=16*u;g.beginPath();g.roundRect(56*u,40*u,144*u,190*u,22*u);g.stroke();
+  g.fillStyle=tpl?'#000':'#8fd3ff';g.fillRect(100*u,18*u,56*u,22*u);
+  g.fillStyle=tpl?'#000':'#ff5c8a';g.beginPath();g.moveTo(140*u,70*u);g.lineTo(96*u,142*u);g.lineTo(126*u,142*u);g.lineTo(114*u,200*u);g.lineTo(162*u,122*u);g.lineTo(132*u,122*u);g.closePath();g.fill();
+  return c.toDataURL('image/png')};
+let trayIcon='';
+(async()=>{
+  try{const d=await claude.use('desktop');
+    if(d?.notification){dk=d;trayIcon=drawIcon(64,true);
+      d.app.dock.setIcon(drawIcon(256,false)).catch(()=>{});
+      const ps=await d.permissions.state().catch(()=>({}));
+      if(ps.notifications!=='granted'||ps['menu-bar']!=='granted'){$('bNotif').hidden=false;
+        $('bNotif').onclick=async()=>{const r=await d.permissions.request(['notifications','menu-bar']).catch(()=>({}));if(r.notifications==='denied')d.permissions.manage().catch(()=>{});else{$('bNotif').hidden=true;trayLast='';trayTick()}}}
+      trayTick();
+    }else if(d?.install){
+      const show=async()=>{const s=await d.install.state().catch(()=>'unavailable');
+        if(s==='available'){$('bInstall').hidden=false;$('bInstall').textContent='Cài làm ứng dụng trên máy tính';$('bInstall').onclick=()=>d.install.request().then(show,()=>{})}
+        else if(s==='installed'&&d.install.open){$('bInstall').hidden=false;$('bInstall').textContent='Mở ứng dụng trên máy tính';$('bInstall').onclick=()=>d.install.open().catch(()=>{})}
+        else $('bInstall').hidden=true};
+      show();
+    }
+  }catch(e){}
+  try{dl=await claude.use('downloads');if(dl)$('bIcs').hidden=false}catch(e){}
+})();
+
+// ===== Đồng bộ điện thoại ↔ laptop qua tài khoản Claude =====
+(async()=>{
+  try{
+    const db=await claude.use('db'),us=await claude.use('user');if(!db||!us)return;
+    const id=await us.id();if(!id)return;
+    const ref=db.doc('data/users/'+id+'/kyo/state');
+    let first=true;
+    ref.onSnapshot(snap=>{
+      if(snap.exists){const r=snap.data();
+        if((r.u||0)>(st.u||0)){st=Object.assign({},st,JSON.parse(JSON.stringify(r)));try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
+          fields.forEach(f=>{if(document.activeElement!==$(f))$(f).value=st[f]});$('toR').value=st.to;plan();renderLog();tick()}
+        $('syncTxt').textContent='Đồng bộ: điện thoại và máy tính dùng chung dữ liệu (tài khoản Claude)';
+        if((st.u||0)>(r.u||0)&&!snap.metadata?.fromCache&&first){dbRef=ref;save()}
+      }else if(!snap.metadata?.fromCache&&first){dbRef=ref;save()}
+      if(!snap.metadata?.fromCache)first=false;
+      dbRef=ref;
+    },()=>{$('syncTxt').textContent='Đồng bộ: không kết nối được, đang lưu trên máy'});
+  }catch(e){}
+})();
 }
 </script>
 </body>
