@@ -191,6 +191,10 @@ dialog{margin:auto}#toast{bottom:28px}
 
 <section id="v-cai-dat" class="page" hidden>
   <h2>Cài đặt</h2>
+  <div class="set" id="phone" hidden><h3>Chuông điện thoại</h3>
+    <p class="lead" id="pStat"></p>
+    <div class="acts" style="margin-top:14px"><button class="btn pri" id="bGrant">Cấp quyền tiếp theo</button><button class="btn" id="bTest">Thử chuông sau 10 giây</button></div>
+  </div>
   <div class="set"><h3>Nhắc giờ</h3>
     <label><span>Chờ pin nguội<small>Sau khi vừa chạy ngoài đường về</small></span><span class="unit"><input id="coolMin" type="number" min="1" max="120" inputmode="numeric" required>phút</span></label>
     <label><span>Nhắc trước khi đủ pin<small>Đặt 0 để chỉ nhắc đúng giờ</small></span><span class="unit"><input id="early" type="number" min="0" max="60" inputmode="numeric" required>phút</span></label>
@@ -205,7 +209,7 @@ dialog{margin:auto}#toast{bottom:28px}
   <div class="set"><h3>Tiền điện</h3>
     <label><span>Giá điện<small>Nhập theo hoá đơn EVN của nhà bạn</small></span><span class="unit"><input id="price" type="number" step="any" min="0" max="20000" inputmode="numeric" required>đ/kWh</span></label>
   </div>
-  <p class="note">Mức pin và giờ rút là ước tính từ các thông số trên, không đọc trực tiếp từ xe. Chuông chỉ kêu khi ứng dụng đang mở. Trên điện thoại, hãy dùng nút “Nhắc tôi qua lịch điện thoại” để được nhắc cả khi đã đóng ứng dụng.</p>
+  <p class="note">Mức pin và giờ rút là ước tính từ các thông số trên, không đọc trực tiếp từ xe. <span id="webNote">Chuông chỉ kêu khi ứng dụng đang mở. Trên điện thoại, hãy dùng nút “Nhắc tôi qua lịch điện thoại” để được nhắc cả khi đã đóng ứng dụng.</span></p>
 </section>
 </main>
 </div>
@@ -239,7 +243,16 @@ const day=t=>new Date(t).toLocaleDateString('vi-VN',{weekday:'short',day:'2-digi
 
 // ===== Lưu + đồng bộ =====
 let ref=null,busy=false,dirty=false,pushT=0;
-const save=()=>{st.u=Date.now();store(KEY,st);dirty=true;clearTimeout(pushT);pushT=setTimeout(push,600)};
+const app=window.KyoNative||null;   // có mặt khi chạy trong ứng dụng Android
+// Giao báo thức cho hệ điều hành, để vẫn kêu khi tắt màn hình hoặc đóng ứng dụng
+function setAlarms(){
+  if(!app)return;const c=st.charge,q=st.cool,l=[];
+  if(c){if(st.early>0)l.push({id:1,at:c.end-st.early*6e4,secs:30,title:'Sắp đủ pin',body:`Còn ${st.early} phút là pin đạt ${c.to}%. Chuẩn bị rút sạc.`});
+    l.push({id:2,at:c.end,secs:300,title:'Rút sạc ngay',body:`Pin xe Kyo đã đạt khoảng ${c.to}%.`})}
+  if(q)l.push({id:3,at:q.end,secs:60,title:'Cắm sạc được rồi',body:`Pin đã nghỉ đủ ${q.mins||st.coolMin} phút.`});
+  app.setAlarms(JSON.stringify(l.map(a=>({...a,at:Math.round(a.at)}))));
+}
+const save=()=>{st.u=Date.now();store(KEY,st);setAlarms();dirty=true;clearTimeout(pushT);pushT=setTimeout(push,600)};
 async function push(){
   if(!ref||busy||!dirty)return;
   busy=true;dirty=false;
@@ -251,8 +264,8 @@ async function push(){
 // ===== Âm thanh, báo giờ =====
 let ac=null,beepT=0,dk=null,onGo=null;
 addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}});
-const beep=()=>{if(!ac)return;const t=ac.currentTime;[[0,784],[.18,988],[.36,1175]].forEach(([d,f])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.4,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.34);o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+.36)});try{navigator.vibrate?.([300,150,300])}catch(e){}};
-const quiet=()=>{clearInterval(beepT);if($('alarm').open)$('alarm').close()};
+const beep=()=>{if(app||!ac)return;const t=ac.currentTime;[[0,784],[.18,988],[.36,1175]].forEach(([d,f])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.4,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.34);o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+.36)});try{navigator.vibrate?.([300,150,300])}catch(e){}};
+const quiet=()=>{clearInterval(beepT);app?.stop();if($('alarm').open)$('alarm').close()};
 $('alarm').addEventListener('close',()=>clearInterval(beepT));
 $('aOk').onclick=quiet;$('aGo').onclick=()=>{const f=onGo;quiet();f?.()};
 function ring(key,title,msg,go,fn,cool){
@@ -316,7 +329,7 @@ function tick(){
 }
 
 // ===== Thao tác =====
-function start(){const now=Date.now();st.cool=null;st.charge={from:st.from,to:st.to,start:now,end:now+mins(st.from,st.to)*6e4};save();tick()}
+function start(){quiet();if(app?.missing()==='notif')app.grant();const now=Date.now();st.cool=null;st.charge={from:st.from,to:st.to,start:now,end:now+mins(st.from,st.to)*6e4};save();tick()}
 function stop(at=Date.now()){
   const c=st.charge;if(!c)return;const before=clone(st),el=(at-c.start)/6e4,soc=Math.round(socAt(c.from,el)),k=kwh(c.from,soc);
   st.log.unshift({t:c.start,from:c.from,to:soc,mins:Math.round(el),kwh:+k.toFixed(3),cost:Math.round(k*st.price)});
@@ -325,8 +338,8 @@ function stop(at=Date.now()){
 }
 $('bStart').onclick=$('bNow').onclick=start;
 $('bStop').onclick=()=>stop();$('bOnTime').onclick=()=>stop(st.charge.end);
-$('bCool').onclick=()=>{st.cool={end:Date.now()+st.coolMin*6e4,mins:st.coolMin};save();tick()};
-$('bCancel').onclick=()=>{const before=clone(st),was=!!st.charge;st.charge=st.cool=null;save();tick();toast(was?'Đã huỷ lần sạc này':'Đã bỏ chờ',before)};
+$('bCool').onclick=()=>{if(app?.missing()==='notif')app.grant();st.cool={end:Date.now()+st.coolMin*6e4,mins:st.coolMin};save();tick()};
+$('bCancel').onclick=()=>{quiet();const before=clone(st),was=!!st.charge;st.charge=st.cool=null;save();tick();toast(was?'Đã huỷ lần sạc này':'Đã bỏ chờ',before)};
 
 function setFrom(v){st.from=clamp(Math.round(v),0,99);if(st.to<=st.from)st.to=st.from+1;save();tick()}
 function setTo(v){
@@ -348,6 +361,15 @@ const fields=['coolMin','early','cap','full','slow','eff','price'];
 fields.forEach(f=>$(f).oninput=()=>{if($(f).validity.valid){st[f]=+$(f).value;save();tick()}});
 const fillForm=()=>fields.forEach(f=>{if(document.activeElement!==$(f))$(f).value=st[f]});
 
+if(app){
+  $('phone').hidden=false;$('webNote').hidden=true;
+  const need={notif:'Còn thiếu quyền hiện thông báo.',exact:'Còn thiếu quyền đặt báo thức đúng giờ.',full:'Còn thiếu quyền hiện báo thức trên màn hình khoá.',battery:'Nên cho phép chạy nền không giới hạn, để máy không chặn báo thức.'};
+  const check=()=>{const m=app.missing();txt($('pStat'),need[m]||(app.muted()?'Âm lượng báo thức đang ở mức 0. Hãy tăng lên để nghe chuông.':'Đã sẵn sàng. Chuông vẫn kêu và rung khi tắt màn hình.'));$('bGrant').hidden=!m};
+  $('bGrant').onclick=()=>app.grant();
+  $('bTest').onclick=()=>{app.test();toast('Khoá màn hình rồi chờ 10 giây')};
+  check();setInterval(()=>{if(!$('v-cai-dat').hidden)check()},1000);
+}
+
 // ===== Nhật ký =====
 function drawLog(){
   $('log').replaceChildren(...st.log.map((r,i)=>{
@@ -365,7 +387,7 @@ function drawLog(){
 }
 $('bCopy').onclick=async()=>{
   const t=['Ngày\tGiờ\tTừ (%)\tTới (%)\tPhút\tkWh\tTiền (đ)',...st.log.map(r=>[new Date(r.t).toLocaleDateString('vi-VN'),hm(r.t),r.from,r.to,r.mins,num(r.kwh,3),r.cost].join('\t'))].join('\n');
-  try{await navigator.clipboard.writeText(t);toast('Đã sao chép nhật ký')}catch(e){toast('Trình duyệt không cho sao chép')}};
+  try{app?app.copy(t):await navigator.clipboard.writeText(t);toast('Đã sao chép nhật ký')}catch(e){toast('Trình duyệt không cho sao chép')}};
 const draw=()=>{fillForm();drawLog();tick()};
 
 // ===== Chuyển màn hình =====
@@ -436,7 +458,7 @@ function tray(ph,now){
   },()=>{clearTimeout(slow);ref=null;txt($('sync'),'Lưu trên máy này')});
 })();
 
-route();draw();setInterval(tick,1000);document.addEventListener('visibilitychange',tick);
+setAlarms();route();draw();setInterval(tick,1000);document.addEventListener('visibilitychange',tick);
 }
 </script>
 </body>
