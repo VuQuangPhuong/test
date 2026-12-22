@@ -1,0 +1,57 @@
+{
+  "name": "xuong-pdf",
+  "productName": "Xuong PDF",
+  "version": "1.0.0",
+  "description": "Chuyển Word, Excel, PowerPoint, ảnh sang PDF và ghép, xoay, sắp xếp trang. Chạy offline.",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/unit.test.js",
+    "test:app": "node test/app.e2e.js",
+    "dist": "electron-builder --win portable nsis --x64 --publish never"
+  },
+  "build": {
+    "appId": "vn.xuongpdf.app",
+    "productName": "Xuong PDF",
+    "files": [
+      "src/**",
+      "package.json",
+      "!node_modules/pdfjs-dist/{legacy,types}/**",
+      "!node_modules/pdfjs-dist/build/*.map",
+      "!node_modules/@cantoo/pdf-lib/{src,dist,ts3.4}/**",
+      "!**/*.map",
+      "!node_modules/@napi-rs/**"
+    ],
+    "asarUnpack": [
+      "src/lib/office.ps1"
+    ],
+    "electronLanguages": [
+      "vi",
+      "en-US"
+    ],
+    "win": {
+      "icon": "assets/icon.png"
+    },
+    "portable": {
+      "artifactName": "XuongPDF-${version}-portable.exe"
+    },
+    "nsis": {
+      "artifactName": "XuongPDF-${version}-setup.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always"
+    }
+  },
+  "dependencies": {
+    "@cantoo/pdf-lib": "^2.11.1",
+    "heic-decode": "^2.1.0",
+    "pdfjs-dist": "^6.5.438",
+    "utif2": "^4.1.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

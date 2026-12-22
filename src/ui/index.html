@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Xưởng PDF</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-left" viewBox="0 0 20 20"><path d="M4 4v4h4M4.6 8A6.5 6.5 0 1 1 3.8 12"/></symbol>
+  <symbol id="i-right" viewBox="0 0 20 20"><path d="M16 4v4h-4M15.4 8A6.5 6.5 0 1 0 16.2 12"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 20 20"><path d="M7 16V4M4 7l3-3 3 3M13 4v12M10 13l3 3 3-3"/></symbol>
+  <symbol id="i-del" viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l.7 10h6.6L14 6"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 20 20"><path d="M7 4 3.5 7.5 7 11M4 7.5h8a4 4 0 0 1 0 8H8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></symbol>
+  <symbol id="i-x" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></symbol>
+</svg>
+
+<aside>
+  <button id="add" class="primary"><svg><use href="#i-plus"/></svg>Thêm file</button>
+  <p class="hint">hoặc kéo thả file, thư mục vào cửa sổ. Dán ảnh chụp màn hình bằng Ctrl+V.</p>
+  <ol id="files" aria-label="Danh sách file"></ol>
+  <section class="settings">
+    <h2>Áp dụng cho file thêm sau</h2>
+    <label>Trang ảnh
+      <select id="imageMode"><option value="a4">Khổ A4, tự chọn dọc hoặc ngang</option><option value="original">Theo kích thước ảnh</option></select>
+    </label>
+    <label class="check" id="fitRow"><input type="checkbox" id="fitWide">Excel: co mọi cột vừa một trang ngang</label>
+    <p id="engine" class="hint"></p>
+  </section>
+</aside>
+
+<main>
+  <header>
+    <div class="tools" role="toolbar" aria-label="Thao tác trang">
+      <button data-act="left" title="Quay trái (Ctrl+←)"><svg><use href="#i-left"/></svg>Quay trái</button>
+      <button data-act="right" title="Quay phải (Ctrl+→)"><svg><use href="#i-right"/></svg>Quay phải</button>
+      <button data-act="flip" title="Quay ngược trên xuống dưới, 180° (Ctrl+↓)"><svg><use href="#i-flip"/></svg>Lộn trên dưới</button>
+      <button data-act="del" title="Xóa trang (Delete)"><svg><use href="#i-del"/></svg>Xóa trang</button>
+      <button id="undo" title="Hoàn tác (Ctrl+Z)"><svg><use href="#i-undo"/></svg>Hoàn tác</button>
+    </div>
+    <div class="exports">
+      <button id="each">Xuất từng file</button>
+      <button id="merged" class="primary">Ghép thành 1 PDF</button>
+    </div>
+  </header>
+  <div id="table">
+    <div id="empty"><strong>Thả file vào đây</strong><span>Word, Excel, PowerPoint, ảnh, PDF, văn bản. Mỗi trang sẽ hiện ra để bạn xoay, xóa và kéo đổi thứ tự.</span></div>
+    <div id="grid" role="listbox" aria-multiselectable="true" aria-label="Các trang PDF"></div>
+  </div>
+  <footer>
+    <span id="status" role="status"></span>
+    <button id="all" class="link">Chọn tất cả</button>
+    <label>Cỡ trang <input id="zoom" type="range" min="120" max="360" step="20" value="180"></label>
+  </footer>
+</main>
+
+<div id="drop" hidden>Thả để thêm file</div>
+<div id="toast" role="status" hidden><span></span><button id="openOut">Mở file</button><button id="revealOut">Mở thư mục</button><button id="closeToast" aria-label="Đóng"><svg><use href="#i-x"/></svg></button></div>
+
+<dialog id="viewer">
+  <div class="vbar"><span id="vtitle"></span>
+    <button data-v="prev">Trang trước</button><button data-v="next">Trang sau</button>
+    <button data-v="left"><svg><use href="#i-left"/></svg>Quay trái</button><button data-v="right"><svg><use href="#i-right"/></svg>Quay phải</button>
+    <button data-v="close">Đóng</button></div>
+  <div class="vbody"><canvas id="vcanvas"></canvas></div>
+</dialog>
+<dialog id="busy"><p>Đang ghi PDF…</p></dialog>
+</body>
+</html>
