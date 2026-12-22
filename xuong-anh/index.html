@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Xưởng ảnh</title>
+<meta name="claude:search" content="Xưởng ảnh là trình ghép ảnh kỷ niệm để in 10x15 cm và các khổ khác, giao diện tiếng Việt kiểu Photoshop rút gọn. Thả nhiều ảnh vào một lượt, ứng dụng tự dàn khung, dải chữ, ngày chụp và hình dán, mọi thứ là layer sửa được. Dán hình ngoài vào thì tự tách nền. Xuất JPG, PNG 600 dpi và PSD nhiều layer. Photo layout, batch print, collage, background remover.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="vendor/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<claude-header id="top">
+  <h1>Xưởng ảnh</h1>
+  <button id="undo" class="ic" data-i="undo" title="Hoàn tác (Ctrl+Z)"></button>
+  <button id="redo" class="ic" data-i="redo" title="Làm lại (Ctrl+Y)"></button>
+  <span class="gap"></span>
+  <button id="project" data-i="folder" title="Lưu hoặc mở dự án, mở PSD"><span>Dự án</span></button>
+  <button id="add" class="main" title="Thêm ảnh hàng loạt" data-i="photos"><span>Thêm ảnh</span></button>
+  <button id="export" class="main" title="Xuất file in" data-i="print"><span>Xuất file in</span></button>
+</claude-header>
+
+<main id="app">
+  <section id="mid" aria-label="Vùng sửa ảnh">
+    <div id="stage">
+      <div id="wrap" hidden><canvas id="base"></canvas><canvas id="over" tabindex="0" aria-label="Trang đang sửa. Dùng phím mũi tên để dời layer, Delete để xóa."></canvas></div>
+      <div id="empty" hidden><p>Chưa có trang nào</p><p>Bấm <b>Thêm ảnh</b> hoặc kéo ảnh thả vào đây. Mỗi ảnh thành một trang có sẵn khung, ngày và chỗ ghi lời.</p></div>
+    </div>
+    <div id="bar">
+      <button id="pgcopy" class="ic" data-i="copy" title="Nhân đôi trang"></button>
+      <button id="pgleft" class="ic" data-i="left" title="Dời trang sang trái"></button>
+      <button id="pgright" class="ic" data-i="right" title="Dời trang sang phải"></button>
+      <button id="pgdel" class="ic" data-i="trash" title="Xóa trang"></button>
+      <span id="pgno"></span><span class="gap"></span>
+      <button id="zout" class="ic" data-i="minus" title="Thu nhỏ vùng nhìn"></button><button id="zoomv" title="Xem vừa khung">100%</button><button id="zin" class="ic" data-i="plus" title="Phóng to vùng nhìn"></button>
+    </div>
+    <div id="strip" aria-label="Các trang"></div>
+  </section>
+  <nav id="tabs" role="tablist">
+    <button role="tab" data-tab="tpl" data-i="layout">Mẫu</button>
+    <button role="tab" data-tab="stk" data-i="heart">Hình dán</button>
+    <button role="tab" data-tab="txt" data-i="text">Chữ</button>
+    <button role="tab" data-tab="ins" data-i="cut">Chèn hình</button>
+    <button role="tab" data-tab="lay" data-i="layers" id="laytab">Layer</button>
+  </nav>
+  <aside id="left"></aside>
+  <aside id="right"><div id="props"></div><h2>Layer</h2><div id="layers"></div></aside>
+</main>
+
+<div id="drop" hidden>
+  <div data-drop="pages"><b>Thêm thành trang mới</b><span>Mỗi ảnh tự vào khung in</span></div>
+  <div data-drop="insert"><b>Chèn vào trang đang mở</b><span>Tự tách nền, thành layer riêng</span></div>
+  <div data-drop="swap"><b>Thay ảnh trong khung</b><span>Giữ nguyên chữ và hình dán</span></div>
+</div>
+<div id="toast" role="status" hidden><span></span><progress max="1" hidden></progress></div>
+<dialog id="dlg"></dialog>
+<input id="fphotos" type="file" accept="image/*,.heic,.heif" multiple hidden>
+<input id="finsert" type="file" accept="image/*,.heic,.heif" multiple hidden>
+<input id="fswap" type="file" accept="image/*,.heic,.heif" hidden>
+<input id="flib" type="file" accept="image/*" multiple hidden>
+<input id="flibdir" type="file" webkitdirectory multiple hidden>
+<input id="ffont" type="file" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
+<input id="fproj" type="file" accept=".zip,.psd" hidden>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -40,3 +40,29 @@ npm test               # kiểm thử lõi (cần python3 với Pillow, python-d
 npm run test:app       # kiểm thử giao diện (cần thêm playwright, LibreOffice)
 npm run dist           # tạo bản portable và bộ cài trong dist/ (chạy trên Windows)
 ```
+
+---
+
+# Xưởng ảnh
+
+Trình ghép ảnh kỷ niệm để in 10×15 cm (và 6×9, 9×12, 13×18, 15×21, 20×30), nằm trong thư mục `xuong-anh/`. Chạy trong trình duyệt, ảnh không rời khỏi máy.
+
+- Thả nhiều ảnh vào một lượt, mỗi ảnh tự vào khung: dải chữ dưới, tràn viền, hai ảnh chồng, zigzag, thư tay, ba hoặc bốn ảnh.
+- Ngày lấy từ thông tin ảnh hoặc tên file. Mọi thứ là layer: kéo, co giãn, xoay, chép, ẩn, khóa, xóa, hoàn tác.
+- Dán hình ngoài (Ctrl + V) thì tự tách nền thành layer riêng, có cọ xóa và khôi phục.
+- Nạp cả thư mục sticker và font riêng một lần, lần sau vẫn còn trong cùng trình duyệt.
+- Xuất JPG hoặc PNG 300/600 dpi, PSD nhiều layer, ZIP cả bộ.
+
+Chạy trên máy (cần Node.js và Python):
+
+```bash
+node xuong-anh/setup.mjs
+```
+
+```bash
+python -m http.server 8765 --directory xuong-anh
+```
+
+Rồi mở `http://localhost:8765`. Lệnh đầu tải khoảng 60 MB thư viện vào `xuong-anh/vendor/` và chỉ cần chạy một lần.
+
+Giấy phép phần dùng của bên khác: mô hình tách nền `@imgly/background-removal-data` (AGPL-3.0), libheif-js (LGPL-3.0), Fluent Emoji, ag-psd, onnxruntime-web (MIT), JSZip (MIT hoặc GPL-3.0), font từ Google Fonts (OFL). Dùng cá nhân thì không vướng; muốn phát hành thương mại cần xem lại phần AGPL.
