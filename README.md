@@ -2,6 +2,8 @@
 
 Ứng dụng Windows chuyển Word, Excel, PowerPoint, ảnh, văn bản sang PDF, rồi xoay, xóa, kéo đổi thứ tự trang và ghép thành một file. Mọi xử lý diễn ra trên máy, không tải file lên mạng.
 
+Vibe Code: **Vũ Thế Phương**
+
 ## Cách dùng
 
 1. Bấm **Thêm file**, hoặc kéo thả file/thư mục vào cửa sổ. Ảnh chụp màn hình dán bằng `Ctrl+V`.

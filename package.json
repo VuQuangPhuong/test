@@ -1,7 +1,7 @@
 {
   "name": "xuong-pdf",
   "productName": "Xuong PDF",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Chuyển Word, Excel, PowerPoint, ảnh sang PDF và ghép, xoay, sắp xếp trang. Chạy offline.",
   "main": "src/main.js",
   "private": true,
@@ -42,7 +42,8 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": "always"
-    }
+    },
+    "copyright": "Vibe Code: Vũ Thế Phương"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
@@ -53,5 +54,6 @@
   "devDependencies": {
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
-  }
+  },
+  "author": "Vũ Thế Phương"
 }

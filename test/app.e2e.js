@@ -18,6 +18,7 @@ const { execFileSync } = require('node:child_process');
   w.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
   w.on('pageerror', (e) => problems.push(String(e)));
   await w.waitForSelector('#empty');
+  assert.equal(await w.textContent('#credit'), 'Vibe Code: Vũ Thế Phương');
   await w.screenshot({ path: path.join(shots, '1-empty.png') });
   const names = ['Biên bản.docx', 'Khối lượng.xlsx', 'Slide.pptx', 'điện thoại.jpg', 'ngang.png', 'anh.webp', 'scan.tif', 'fax.tiff', 'dữ liệu.csv', 'ghi chú.txt', 'goc.pdf', 'khoa.pdf', 'chi-doc.pdf', 'hong.pdf', 'ban ve.dwg'];
   const stub = (method, value) => app.evaluate(({ dialog }, [m, v]) => { dialog[m] = async () => v; }, [method, value]);
