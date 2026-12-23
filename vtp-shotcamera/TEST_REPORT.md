@@ -54,6 +54,11 @@ Nội dung chính:
 10. Ứng dụng sập nếu máy không có trình chọn file.
 11. Báo cáo Word 4 ảnh mỗi trang bị tràn sang trang thứ hai.
 
+Lỗi nhỏ còn lại: báo cáo Word khi đủ 4 ảnh dọc có thể dư một trang trắng ở cuối (thấy khi mở bằng LibreOffice). Xóa trang đó trong Word là xong; bản PDF không bị.
+
+APK bàn giao (đã cài và mở lần cuối trên máy ảo) có SHA-256:
+`109b2a943cc46fc6dc59a75a5132646d9b4e21ed288f8c962b4f79f123e777bf`
+
 ## 4. Chưa kiểm được
 
 | Việc | Lý do |
