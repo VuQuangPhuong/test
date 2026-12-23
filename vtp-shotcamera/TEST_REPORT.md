@@ -87,7 +87,7 @@ Kiểm trên máy ảo Android 14, cài mới hoàn toàn:
 | Việc thử | Kết quả |
 |---|---|
 | Test tự động, lint | 11 đạt, 1 bỏ qua; 0 lỗi lint |
-| Mở lần đầu, chụp ở zoom 3× | Ảnh gốc lưu đúng. Bản watermark chưa xong trước khi tắt máy ảo (khoảng 2,5 phút), đang kiểm lại |
+| Mở lần đầu, chụp ở zoom 3× | Đạt. 3 ảnh gốc và đủ 3 bản watermark, pixel ngoài vùng dấu không đổi (đã so 2 ảnh). Trên máy ảo, bản watermark mất vài phút khi khung ngắm đang mở vì CPU quá tải; tốc độ thật cần đo trên điện thoại |
 | Camera2 chế độ pixel tối đa | Đạt với camera ảo 6048×4024 (24 MP) |
 | Camera2 qua ống kính ẩn | Đạt với 2 ống ảo |
 | Camera sập giữa bài chẩn đoán | Bài đó ghi lỗi, các bài sau vẫn chạy, xuất được JSON |
