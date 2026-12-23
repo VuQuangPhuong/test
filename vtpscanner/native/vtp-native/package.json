@@ -1,0 +1,13 @@
+{
+  "name": "vtp-native",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cầu nối native của VTPScanner: soạn email kèm file, lưu file vào Download.",
+  "main": "index.js",
+  "capacitor": {
+    "ios": { "src": "ios" },
+    "android": { "src": "android" }
+  },
+  "peerDependencies": { "@capacitor/core": "^8.0.0" }
+}

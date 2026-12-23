@@ -1,0 +1,9 @@
+{
+  "appId": "vn.vtp.scanner",
+  "appName": "VTPScanner",
+  "webDir": "dist",
+  "backgroundColor": "#E4E8EF",
+  "loggingBehavior": "debug",
+  "ios": { "contentInset": "never", "allowsLinkPreview": false },
+  "android": { "allowMixedContent": false }
+}

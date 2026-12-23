@@ -1,0 +1,83 @@
+# Tạo file cài VTPScanner cho iPhone (.ipa chưa ký) và kiểm thử trên nhân WebKit của Safari.
+# Tải file: tab Actions › lần chạy mới nhất › mục Artifacts › VTPScanner-iPhone.
+name: VTPScanner iPhone
+on:
+  push:
+    paths: ['vtpscanner/**', '.github/workflows/vtpscanner-ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vtpscanner-ios-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: vtpscanner
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: vtpscanner/package-lock.json }
+      - run: npm ci
+      - run: npx vite build && npx cap sync ios
+      - name: Build cho iPhone
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath out/ios \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build | tail -n 40
+          test "${PIPESTATUS[0]}" = 0
+      - name: Đóng gói .ipa
+        run: |
+          mkdir -p out/Payload
+          cp -R out/ios/Build/Products/Release-iphoneos/App.app out/Payload/
+          (cd out && zip -qry VTPScanner-unsigned.ipa Payload)
+          ls -la out/*.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: VTPScanner-iPhone, path: vtpscanner/out/VTPScanner-unsigned.ipa, if-no-files-found: error }
+
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: vtpscanner/package-lock.json }
+      - run: npm ci
+      - run: npx vite build && npx cap sync ios
+      - name: Build cho máy ảo
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath out/sim CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          test "${PIPESTATUS[0]}" = 0
+      - name: Mở ứng dụng và chụp màn hình
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" out/sim/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$ID" vn.vtp.scanner
+          sleep 25
+          xcrun simctl io "$ID" screenshot out/simulator.png
+          xcrun simctl spawn "$ID" launchctl list | grep vn.vtp.scanner
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: anh-may-ao-iphone, path: vtpscanner/out/simulator.png }
+
+  webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: vtpscanner/package-lock.json }
+      - run: npm ci && npm i --no-save playwright && npx playwright install --with-deps chromium webkit
+      - run: sudo apt-get install -y poppler-utils fonts-dejavu
+      - run: npm test
+      - run: node test/app.e2e.mjs
+        env: { BROWSER: webkit }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: anh-webkit, path: vtpscanner/out/shots }

@@ -1,0 +1,32 @@
+{
+  "name": "vtpscanner",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "VTPScanner - quét tài liệu thành PDF trên iPhone và Android, xử lý hoàn toàn trên máy.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "sync": "vite build && cap sync",
+    "icons": "node tools/make-icons.mjs",
+    "test": "node --test test/unit.test.mjs",
+    "test:app": "vite build && node test/app.e2e.mjs"
+  },
+  "dependencies": {
+    "@cantoo/pdf-lib": "^2.11.1",
+    "@capacitor/android": "8.7.2",
+    "@capacitor/app": "^8",
+    "@capacitor/core": "8.7.2",
+    "@capacitor/filesystem": "^8",
+    "@capacitor/ios": "8.7.2",
+    "@capacitor/share": "^8",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource/be-vietnam-pro": "^5.3.1",
+    "vtp-native": "file:native/vtp-native"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.2",
+    "vite": "^8.4.5",
+    "@techstark/opencv-js": "4.12.0-release.1"
+  }
+}

@@ -1,5 +1,7 @@
 # Xưởng PDF
 
+> Kho này còn có [VTPScanner](vtpscanner/README.md), ứng dụng quét tài liệu cho Android và iPhone.
+
 Ứng dụng Windows chuyển Word, Excel, PowerPoint, ảnh, văn bản sang PDF, rồi xoay, xóa, kéo đổi thứ tự trang và ghép thành một file. Mọi xử lý diễn ra trên máy, không tải file lên mạng.
 
 Vibe Code: **Vũ Thế Phương**

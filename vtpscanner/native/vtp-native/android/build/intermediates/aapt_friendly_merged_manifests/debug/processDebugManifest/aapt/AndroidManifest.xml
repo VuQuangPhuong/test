@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="vn.vtp.nativebridge" >
+
+    <uses-sdk android:minSdkVersion="24" />
+    <!-- Android 11+: cần khai báo để thấy được các ứng dụng mail -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+
+            <data android:scheme="mailto" />
+        </intent>
+    </queries>
+    <!-- Chỉ cần cho Android 9 trở xuống khi ghi vào thư mục Download -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+</manifest>
