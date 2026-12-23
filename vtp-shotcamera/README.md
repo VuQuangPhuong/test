@@ -21,6 +21,8 @@ Giới hạn cần biết:
 
 ## Cài đặt trên điện thoại
 
+Tải APK: [VTP-ShotCamera-v1.0.1.apk](https://github.com/VuQuangPhuong/test/raw/claude/admiring-maxwell-1pybbx/vtp-shotcamera/release/VTP-ShotCamera-v1.0.1.apk)
+
 Xem [docs/CAI_DAT_HONOR.md](docs/CAI_DAT_HONOR.md).
 
 ## Build trên Windows 11

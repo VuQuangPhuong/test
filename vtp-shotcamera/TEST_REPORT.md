@@ -1,4 +1,4 @@
-# Báo cáo kiểm thử – VTP ShotCamera 1.0.0
+# Báo cáo kiểm thử – VTP ShotCamera
 
 Ngày 23/12/2026.
 
@@ -79,3 +79,20 @@ APK bàn giao (đã cài và mở lần cuối trên máy ảo) có SHA-256:
 3. Chụp 20 tấm liên tiếp trong ứng dụng, kiểm tra đủ 20 ảnh gốc và 20 ảnh watermark.
 4. Quay 1 phút video 4K và xem bản có watermark.
 5. Ra ngoài trời kiểm tra GPS, địa chỉ và bản đồ thu nhỏ.
+
+## 6. Bản 1.0.1
+
+Kiểm trên máy ảo Android 14, cài mới hoàn toàn:
+
+| Việc thử | Kết quả |
+|---|---|
+| Test tự động, lint | 11 đạt, 1 bỏ qua; 0 lỗi lint |
+| Mở lần đầu, chụp ở zoom 3×, tạo hai file | Đạt |
+| Camera2 chế độ pixel tối đa | Đạt với camera ảo 6048×4024 (24 MP) |
+| Camera2 qua ống kính ẩn | Đạt với 2 ống ảo |
+| Camera sập giữa bài chẩn đoán | Bài đó ghi lỗi, các bài sau vẫn chạy, xuất được JSON |
+| Zoom và Ultra HDR trong bài chẩn đoán | Chưa kết luận: dịch vụ camera của máy ảo sập đúng lúc này |
+| Sửa trang trắng cuối báo cáo Word | Chưa mở lại file để xác nhận |
+
+APK công khai `release/VTP-ShotCamera-v1.0.1.apk` không kèm hồ sơ riêng. SHA-256:
+`b3c7e4fd2c4a94d2006b9045c1013e8052bf3ef1d787e1eaf0a52ee82e688e2c`
