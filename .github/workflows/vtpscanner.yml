@@ -1,14 +1,14 @@
-# Tạo file cài VTPScanner cho iPhone (.ipa chưa ký) và kiểm thử trên nhân WebKit của Safari.
+# Tạo file cài VTPScanner cho iPhone (.ipa chưa ký); kiểm thử trên WebKit, máy ảo iPhone và máy ảo Android.
 # Tải file: tab Actions › lần chạy mới nhất › mục Artifacts › VTPScanner-iPhone.
-name: VTPScanner iPhone
+name: VTPScanner
 on:
   push:
-    paths: ['vtpscanner/**', '.github/workflows/vtpscanner-ios.yml']
+    paths: ['vtpscanner/**', '.github/workflows/vtpscanner.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: vtpscanner-ios-${{ github.ref }}
+  group: vtpscanner-${{ github.ref }}
   cancel-in-progress: true
 defaults:
   run:
@@ -58,10 +58,15 @@ jobs:
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if x['name'].startswith('iPhone')][-1])")
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
           xcrun simctl install "$ID" out/sim/Build/Products/Debug-iphonesimulator/App.app
-          xcrun simctl launch "$ID" vn.vtp.scanner
-          sleep 25
+          (xcrun simctl launch --console-pty "$ID" vn.vtp.scanner > out/console.txt 2>&1 &)
+          sleep 40
           xcrun simctl io "$ID" screenshot out/simulator.png
           xcrun simctl spawn "$ID" launchctl list | grep vn.vtp.scanner
+          grep -vE '^$' out/console.txt | cut -c1-300 | tail -n 30
+          ! grep -E '\[error\]|JS Eval error|SyntaxError|ReferenceError' out/console.txt
+      - name: Ảnh màn hình (base64, để xem ngay trong log)
+        if: always()
+        run: sips -Z 640 -s format jpeg -s formatOptions 55 out/simulator.png --out out/s.jpg >/dev/null && echo "JPG:simulator:$(base64 -i out/s.jpg | tr -d '\n')"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: anh-may-ao-iphone, path: vtpscanner/out/simulator.png }
@@ -74,10 +79,43 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm, cache-dependency-path: vtpscanner/package-lock.json }
       - run: npm ci && npm i --no-save playwright && npx playwright install --with-deps chromium webkit
-      - run: sudo apt-get install -y poppler-utils fonts-dejavu
+      - run: sudo apt-get install -y poppler-utils ffmpeg fonts-dejavu
       - run: npm test
       - run: node test/app.e2e.mjs
         env: { BROWSER: webkit }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: anh-webkit, path: vtpscanner/out/shots }
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: vtpscanner/package-lock.json }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npm i --no-save playwright && sudo apt-get install -y poppler-utils ffmpeg
+      - run: npx vite build && npx cap sync android
+      - run: ./gradlew assembleDebug --console=plain -q
+        working-directory: vtpscanner/android
+      - name: Bật tăng tốc phần cứng
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          working-directory: vtpscanner
+          script: node test/android.e2e.mjs
+      - name: Ảnh màn hình (base64, để xem ngay trong log)
+        if: always()
+        run: for f in out/android/*.png; do echo "JPG:$(basename $f .png):$(python3 -c "import sys;from subprocess import run;sys.stdout.write(__import__('base64').b64encode(run(['ffmpeg','-loglevel','error','-i',sys.argv[1],'-vf','scale=-1:640','-q:v','6','-f','mjpeg','-'],capture_output=True).stdout).decode())" $f)"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: anh-may-ao-android, path: vtpscanner/out/android }

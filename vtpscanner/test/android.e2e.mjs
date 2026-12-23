@@ -1,0 +1,75 @@
+// Chạy bản debug thật trên máy ảo/điện thoại Android đang nối adb: máy ảnh, lưu Download, email, chia sẻ, nút Back.
+import { createRequire } from 'node:module'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+const { _android } = createRequire(import.meta.url)('playwright')
+const PKG = 'vn.vtp.scanner', OUT = 'out/android'
+mkdirSync(OUT, { recursive: true })
+const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 28 })
+const sh = (c) => adb('shell', c).toString()
+let n = 0
+const shot = (name) => writeFileSync(`${OUT}/${String(++n).padStart(2, '0')}-${name}.png`, adb('exec-out', 'screencap', '-p'))
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const until = async (what, fn, ms = 40000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('Quá giờ: ' + what); await wait(500) } }
+const focus = () => sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | head -1')
+
+adb('install', '-r', 'android/app/build/outputs/apk/debug/app-debug.apk')
+sh(`pm grant ${PKG} android.permission.CAMERA`)
+sh('rm -rf /sdcard/Download/VTPScanner')
+adb('logcat', '-c')
+const [device] = await _android.devices()
+let p
+const btn = (name) => p.locator('.screen:visible, .sheet').getByRole('button', { name, exact: true }).last()
+const idle = () => p.waitForFunction(() => !document.querySelector('.blocker'))
+const steps = [
+  ['mở ứng dụng', async () => {
+    sh(`am start -W -n ${PKG}/.MainActivity`)
+    p = await (await device.webView({ pkg: PKG }, { timeout: 60000 })).page()
+    p.setDefaultTimeout(40000)
+    await p.getByText('Đặt giấy lên mặt bàn').waitFor(); await wait(1500); shot('mo-app')
+    console.log('     ', await p.evaluate(() => navigator.userAgent.match(/Chrome\/[\d.]+/)[0]), await p.evaluate(() => getComputedStyle(document.querySelector('.screen')).padding))
+  }],
+  ['máy ảnh trong app hoạt động', async () => {
+    await btn('Quét tài liệu').click()
+    const size = await until('khung hình máy ảnh', () => p.evaluate(() => { const v = document.querySelector('video'); return v?.videoWidth && !v.paused && `${v.videoWidth}x${v.videoHeight}` }))
+    console.log('      khung hình', size); await wait(2500); shot('may-anh')
+    const before = Number((await p.locator('.badge').textContent()) || 0)
+    await until('nút chụp sẵn sàng', () => btn('Chụp').isEnabled()); await btn('Chụp').click()
+    await p.waitForFunction((b) => Number(document.querySelector('.badge').textContent) > b, before)
+    await btn('Xong').click(); await p.locator('.pages .page img[src]').first().waitFor(); await idle(); shot('tai-lieu')
+  }],
+  ['lưu PDF có mật khẩu vào Download', async () => {
+    await btn('Xuất / Gửi').click(); await p.locator('#x-name').fill('Biên bản 22 kV'); await p.locator('#x-lock').check(); await p.locator('#x-pass').fill('Matkhau@2026')
+    await btn('Lưu vào máy').click(); await p.getByText('Đã lưu Download/VTPScanner/').waitFor(); await idle(); shot('da-luu')
+    const list = sh('ls /sdcard/Download/VTPScanner'); console.log('      ' + list.trim()); assert.match(list, /Biên bản 22 kV\.pdf/)
+    adb('pull', '/sdcard/Download/VTPScanner/Biên bản 22 kV.pdf', `${OUT}/khoa.pdf`)
+    assert.match(execFileSync('pdfinfo', ['-upw', 'Matkhau@2026', `${OUT}/khoa.pdf`]).toString(), /AES-256/)
+  }],
+  ['chia sẻ mở bảng chọn ứng dụng', async () => {
+    await btn('Chia sẻ').click(); await until('bảng chia sẻ', () => /chooser|resolver/i.test(focus())); await wait(1500); shot('chia-se')
+    sh('input keyevent 4'); await until('quay lại app', () => focus().includes(PKG)); await idle()
+  }],
+  ['gửi email mở ứng dụng mail kèm file', async () => {
+    await btn('Gửi email').click(); await until('ứng dụng mail', () => !focus().includes(PKG)); await wait(2500); shot('email'); console.log('      ' + focus().trim())
+    for (let i = 0; i < 4 && !focus().includes(PKG); i++) { sh('input keyevent 4'); await wait(1200) }
+    if (!focus().includes(PKG)) sh(`am start -n ${PKG}/.MainActivity`)
+    await idle()
+  }],
+  ['nút Back của Android đóng từng lớp', async () => {
+    await p.locator('.sheet').waitFor(); sh('input keyevent 4'); await p.locator('.sheet').waitFor({ state: 'detached' })
+    sh('input keyevent 4'); await p.locator('.docs:visible').waitFor(); await wait(500); shot('danh-sach')
+  }],
+  ['tắt hẳn rồi mở lại, dữ liệu còn', async () => {
+    sh(`am force-stop ${PKG}`); await wait(1000); sh(`am start -W -n ${PKG}/.MainActivity`)
+    p = await (await device.webView({ pkg: PKG }, { timeout: 60000 })).page(); await p.locator('.doc').first().waitFor({ timeout: 40000 })
+  }],
+]
+let failed = 0
+for (const [name, fn] of steps) {
+  try { await fn(); console.log('đạt ', name) } catch (e) { failed++; console.log('HỎNG', name, '\n', e.message?.slice(0, 900)); try { shot('LOI') } catch {} if (!p) break }
+}
+writeFileSync(`${OUT}/logcat.txt`, adb('logcat', '-d'))
+console.log(sh('logcat -d | grep -E "Capacitor/Console|AndroidRuntime" | grep -E " E " | tail -15'))
+await device.close()
+process.exit(failed ? 1 : 0)

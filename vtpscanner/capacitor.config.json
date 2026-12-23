@@ -4,6 +4,15 @@
   "webDir": "dist",
   "backgroundColor": "#E4E8EF",
   "loggingBehavior": "debug",
-  "ios": { "contentInset": "never", "allowsLinkPreview": false },
-  "android": { "allowMixedContent": false }
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "minWebViewVersion": 87
+  },
+  "server": {
+    "errorPath": "old-webview.html"
+  }
 }
