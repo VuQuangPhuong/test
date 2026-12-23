@@ -79,7 +79,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm, cache-dependency-path: vtpscanner/package-lock.json }
       - run: npm ci && npm i --no-save playwright && npx playwright install --with-deps chromium webkit
-      - run: sudo apt-get install -y poppler-utils ffmpeg fonts-dejavu
+      - run: sudo apt-get update -q && sudo apt-get install -y poppler-utils ffmpeg fonts-dejavu
       - run: npm test
       - run: node test/app.e2e.mjs
         env: { BROWSER: webkit }
@@ -96,7 +96,7 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: vtpscanner/package-lock.json }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
-      - run: npm ci && npm i --no-save playwright && sudo apt-get install -y poppler-utils ffmpeg
+      - run: npm ci && npm i --no-save playwright && sudo apt-get update -q && sudo apt-get install -y poppler-utils ffmpeg
       - run: npx vite build && npx cap sync android
       - run: ./gradlew assembleDebug --console=plain -q
         working-directory: vtpscanner/android
