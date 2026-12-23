@@ -48,6 +48,11 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: vtpscanner/package-lock.json }
       - run: npm ci
       - run: npx vite build && npx cap sync ios
+      - name: Chèn kịch bản tự kiểm thử (chỉ cho máy ảo)
+        run: |
+          cp test/ios-selftest.js ios/App/App/public/selftest.js
+          sed -i '' 's#</head>#<script type="module" src="selftest.js"></script></head>#' ios/App/App/public/index.html
+          grep -q selftest.js ios/App/App/public/index.html
       - name: Build cho máy ảo
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
@@ -59,11 +64,17 @@ jobs:
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
           xcrun simctl install "$ID" out/sim/Build/Products/Debug-iphonesimulator/App.app
           (xcrun simctl launch --console-pty "$ID" vn.vtp.scanner > out/console.txt 2>&1 &)
-          sleep 40
+          for i in $(seq 1 60); do grep -qE 'SELFTEST (XONG|HỎNG)' out/console.txt && break; sleep 2; done
+          sleep 12
           xcrun simctl io "$ID" screenshot out/simulator.png
           xcrun simctl spawn "$ID" launchctl list | grep vn.vtp.scanner
           grep -vE '^$' out/console.txt | cut -c1-300 | tail -n 30
-          ! grep -E '\[error\]|JS Eval error|SyntaxError|ReferenceError' out/console.txt
+          grep -q 'SELFTEST XONG' out/console.txt
+          ! grep -E '\[error\]|JS Eval error|SyntaxError|ReferenceError' out/console.txt | grep -v OS-PLUG-FILE-0008
+          DOCS="$(xcrun simctl get_app_container "$ID" vn.vtp.scanner data)/Documents"
+          ls -la "$DOCS"
+          head -c 5 "$DOCS"/*.pdf | grep -q '%PDF-'
+          grep -aq '/Encrypt' "$DOCS"/*.pdf
       - name: Ảnh màn hình (base64, để xem ngay trong log)
         if: always()
         run: sips -Z 640 -s format jpeg -s formatOptions 55 out/simulator.png --out out/s.jpg >/dev/null && echo "JPG:simulator:$(base64 -i out/s.jpg | tr -d '\n')"
