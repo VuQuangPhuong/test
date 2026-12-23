@@ -1,0 +1,4 @@
+<paths>
+    <cache-path name="capture" path="capture/" />
+    <cache-path name="share" path="share/" />
+</paths>

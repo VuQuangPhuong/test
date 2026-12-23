@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Ghim định vị ôm lấy ống kính -->
+    <path android:fillColor="#FF8A00"
+        android:pathData="M54,24 C39.6,24 28,35.4 28,49.6 C28,63.2 41,72.6 54,86 C67,72.6 80,63.2 80,49.6 C80,35.4 68.4,24 54,24 Z" />
+    <path android:fillColor="#101114" android:pathData="M54,29.5 a20,20 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#3A3D45" android:strokeWidth="1.6"
+        android:pathData="M54,33 a16.5,16.5 0 1,0 0.01,0 Z" />
+    <!-- Chữ V tạo thành từ hai lá khẩu -->
+    <path android:fillColor="#FFFFFF" android:pathData="M42.6,41 L48.9,41 L54,53.4 L54,62 Z" />
+    <path android:fillColor="#B8BDC7" android:pathData="M65.4,41 L59.1,41 L54,53.4 L54,62 Z" />
+    <path android:fillColor="#FFC400" android:pathData="M54,38.4 a2.1,2.1 0 1,0 0.01,0 Z" />
+</vector>

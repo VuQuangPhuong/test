@@ -1,0 +1,8 @@
+{
+  "developer": "VTP",
+  "phone": "",
+  "profile": { "name": "", "company": "", "department": "", "room": "", "title": "" },
+  "projects": [
+    { "name": "Dự án mẫu", "site": "Công trình 1", "items": ["Hệ thống điện", "SCADA", "MEP"] }
+  ]
+}

@@ -1,0 +1,8 @@
+<resources>
+    <color name="carbon">#101114</color>
+    <style name="Theme.Vtp" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/carbon</item>
+        <item name="android:colorAccent">#FF8A00</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

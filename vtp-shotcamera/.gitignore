@@ -1,0 +1,12 @@
+.gradle/
+build/
+.idea/
+.kotlin/
+*.iml
+local.properties
+# Khóa ký và mật khẩu: KHÔNG BAO GIỜ đưa lên git
+keystore.properties
+*.jks
+*.keystore
+# Hồ sơ cá nhân, chỉ nằm trên máy build
+app/src/main/assets/personal.json
