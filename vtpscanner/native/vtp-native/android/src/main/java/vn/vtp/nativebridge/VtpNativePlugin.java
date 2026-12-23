@@ -1,11 +1,12 @@
 package vn.vtp.nativebridge;
 
 import android.Manifest;
-import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
@@ -28,6 +29,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 
 @CapacitorPlugin(
     name = "VtpNative",
@@ -52,36 +54,51 @@ public class VtpNativePlugin extends Plugin {
                 );
             }
 
-            Intent intent = new Intent(uris.size() > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND);
-            // Selector mailto: chỉ các ứng dụng mail nhận được intent này
-            intent.setType("message/rfc822");
-            Intent selector = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
-            intent.setSelector(selector);
-            intent.putExtra(Intent.EXTRA_SUBJECT, call.getString("subject", ""));
-            intent.putExtra(Intent.EXTRA_TEXT, call.getString("body", ""));
-            if (uris.size() > 1) {
-                intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
-            } else if (uris.size() == 1) {
-                intent.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+            // Ứng dụng mail = ứng dụng nhận được liên kết mailto: và cũng nhận được file đính kèm
+            PackageManager pm = getContext().getPackageManager();
+            LinkedHashSet<String> packages = new LinkedHashSet<>();
+            for (ResolveInfo info : pm.queryIntentActivities(new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:a@example.com")), 0)) {
+                packages.add(info.activityInfo.packageName);
             }
-            if (!uris.isEmpty()) {
-                ClipData clip = ClipData.newRawUri("", uris.get(0));
-                for (int i = 1; i < uris.size(); i++) clip.addItem(new ClipData.Item(uris.get(i)));
-                intent.setClipData(clip);
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            ArrayList<Intent> targets = new ArrayList<>();
+            for (String name : packages) {
+                Intent target = mailIntent(call, uris).setPackage(name);
+                if (target.resolveActivity(pm) != null) targets.add(target);
             }
 
             JSObject result = new JSObject();
-            try {
-                getActivity().startActivity(intent);
-                result.put("opened", true);
-            } catch (ActivityNotFoundException e) {
-                result.put("opened", false);
+            result.put("opened", !targets.isEmpty());
+            if (targets.size() == 1) {
+                getActivity().startActivity(targets.get(0));
+            } else if (targets.size() > 1) {
+                Intent chooser = Intent.createChooser(targets.remove(0), "Gửi email bằng");
+                chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, targets.toArray(new Intent[0]));
+                getActivity().startActivity(chooser);
             }
             call.resolve(result);
         } catch (Exception e) {
             call.reject(e.getLocalizedMessage(), e);
         }
+    }
+
+    private Intent mailIntent(PluginCall call, ArrayList<Uri> uris) {
+        Intent intent = new Intent(uris.size() > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND);
+        String mime = uris.size() == 1 ? getContext().getContentResolver().getType(uris.get(0)) : null;
+        intent.setType(mime != null ? mime : "*/*");
+        intent.putExtra(Intent.EXTRA_SUBJECT, call.getString("subject", ""));
+        intent.putExtra(Intent.EXTRA_TEXT, call.getString("body", ""));
+        if (uris.size() > 1) {
+            intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        } else if (uris.size() == 1) {
+            intent.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+        }
+        if (!uris.isEmpty()) {
+            ClipData clip = ClipData.newRawUri("", uris.get(0));
+            for (int i = 1; i < uris.size(); i++) clip.addItem(new ClipData.Item(uris.get(i)));
+            intent.setClipData(clip);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        }
+        return intent;
     }
 
     @PluginMethod

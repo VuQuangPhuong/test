@@ -37,7 +37,15 @@ const steps = [
     const before = Number((await p.locator('.badge').textContent()) || 0)
     await until('nút chụp sẵn sàng', () => btn('Chụp').isEnabled()); await btn('Chụp').click()
     await p.waitForFunction((b) => Number(document.querySelector('.badge').textContent) > b, before)
-    await btn('Xong').click(); await p.locator('.pages .page img[src]').first().waitFor(); await idle(); shot('tai-lieu')
+    await btn('Xong').click(); await p.locator('.pages .page img[src]').first().waitFor(); await idle(); await wait(1500); shot('tai-lieu')
+    // Trang không được trắng trơn: mở trang, xem ảnh gốc lẫn khung cắt
+    await p.locator('.page[data-id] button').first().click(); await p.locator('.sheet-canvas canvas').waitFor(); await idle()
+    await btn('Màu').click(); await btn('Ảnh gốc').click(); await wait(2500); shot('anh-goc')
+    const spread = await p.evaluate(() => { const c = document.querySelector('.sheet-canvas canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let lo = 255, hi = 0; for (let i = 0; i < d.length; i += 4) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]) } return [c.width, c.height, lo, hi] })
+    console.log('      trang', spread.join(' '))
+    await btn('Cắt').click(); await p.locator('.crop-box canvas').waitFor(); await idle(); await wait(500); shot('khung-cat')
+    await btn('Bỏ qua thay đổi').click(); await btn('Hoàn tác').click(); await wait(800); await btn('Màu').click(); await btn('Xong').click(); await p.locator('.pages:visible').waitFor(); await idle()
+    assert.ok(spread[3] - spread[2] > 60, 'trang chụp ra trắng trơn')
   }],
   ['lưu PDF có mật khẩu vào Download', async () => {
     await btn('Xuất / Gửi').click(); await p.locator('#x-name').fill('Biên bản 22 kV'); await p.locator('#x-lock').check(); await p.locator('#x-pass').fill('Matkhau@2026')
@@ -47,11 +55,14 @@ const steps = [
     assert.match(execFileSync('pdfinfo', ['-upw', 'Matkhau@2026', `${OUT}/khoa.pdf`]).toString(), /AES-256/)
   }],
   ['chia sẻ mở bảng chọn ứng dụng', async () => {
-    await btn('Chia sẻ').click(); await until('bảng chia sẻ', () => /chooser|resolver/i.test(focus())); await wait(1500); shot('chia-se')
+    await btn('Chia sẻ').click(); await until('bảng chia sẻ', () => /chooser|resolver/i.test(focus())); await wait(4000); shot('chia-se')
     sh('input keyevent 4'); await until('quay lại app', () => focus().includes(PKG)); await idle()
   }],
   ['gửi email mở ứng dụng mail kèm file', async () => {
-    await btn('Gửi email').click(); await until('ứng dụng mail', () => !focus().includes(PKG)); await wait(2500); shot('email'); console.log('      ' + focus().trim())
+    console.log('      có mailto:', sh('cmd package query-activities --brief -a android.intent.action.SENDTO -d mailto:a@example.com').replace(/\s+/g, ' '))
+    await btn('Gửi email').click(); await until('ứng dụng mail', () => !focus().includes(PKG)); await wait(4000); shot('email')
+    const now = focus().trim(); console.log('      ' + now)
+    assert.match(now, /mail|gm\b|\.gm\//i)
     for (let i = 0; i < 4 && !focus().includes(PKG); i++) { sh('input keyevent 4'); await wait(1200) }
     if (!focus().includes(PKG)) sh(`am start -n ${PKG}/.MainActivity`)
     await idle()
