@@ -63,7 +63,6 @@ fun GalleryScreen(vm: MainViewModel, go: (String) -> Unit) {
     var filter by rememberSaveable { mutableStateOf("all") }
     var share by remember { mutableStateOf(false) }
     var del by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(100)) { if (it.isNotEmpty()) vm.ingestUris(Source.IMPORTED, it) }
     val list = remember(all, q, filter) {
         // Bỏ dấu để gõ "ben mau" vẫn ra "Bến Mẫu"
@@ -81,7 +80,7 @@ fun GalleryScreen(vm: MainViewModel, go: (String) -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         if (sel.isEmpty()) TopAppBar({ Text("Thư viện") }, actions = {
-            TextButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Icon(Icons.Default.AddPhotoAlternate, null); Text(" Nhập ảnh") }
+            TextButton({ pick.open(vm, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Icon(Icons.Default.AddPhotoAlternate, null); Text(" Nhập ảnh") }
         }, windowInsets = WindowInsets(0)) else TopAppBar({ Text("Đã chọn ${sel.size}") }, navigationIcon = { IconButton({ vm.selection.value = emptySet() }) { Icon(Icons.Default.Close, "Bỏ chọn") } }, actions = {
             IconButton({ share = true }) { Icon(Icons.Default.Share, "Chia sẻ") }
             IconButton({ go("report") }) { Icon(Icons.Default.Assessment, "Lập báo cáo") }
@@ -93,7 +92,7 @@ fun GalleryScreen(vm: MainViewModel, go: (String) -> Unit) {
         Row(Modifier.padding(horizontal = 14.dp)) { ChipRow(listOf("all" to "Tất cả", "fav" to "Yêu thích", "video" to "Video", "orig" to "Chưa đóng dấu", "err" to "Lỗi"), filter) { filter = it } }
         if (pending > 0) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Đang đóng dấu, còn $pending", Modifier.weight(1f), color = Yellow, style = MaterialTheme.typography.bodyMedium)
-            TextButton({ scope.launch { vm.pipeline.cancelAll() } }) { Text("Dừng") }
+            TextButton(vm::stopStamping) { Text("Dừng") }
         }
         if (list.isEmpty()) Column(Modifier.fillMaxSize().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
             Text(if (all.isEmpty()) "Chưa có ảnh nào" else "Không có ảnh khớp", style = MaterialTheme.typography.titleMedium)
@@ -197,15 +196,16 @@ fun DetailScreen(vm: MainViewModel, id: Long, go: (String) -> Unit, back: () -> 
                 val u = Uri.parse(if (original) m.originalUri else m.watermarkUri ?: m.originalUri)
                 runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u, "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }.onFailure { vm.say("Không có ứng dụng phát video") }
             }, Modifier.align(Alignment.Center).size(64.dp)) { Icon(Icons.Default.PlayArrow, "Phát video", Modifier.size(36.dp)) }
-            if (m.watermarkUri != null) Row(Modifier.align(Alignment.BottomCenter).padding(8.dp).clip(RoundedCornerShape(18.dp)).background(Color2.scrim).padding(horizontal = 8.dp)) {
-                ChipRow(listOf(false to "Watermark", true to "Ảnh gốc"), original) { original = it }
-            }
+        }
+        // Đặt dưới ảnh, không phủ lên góc có watermark
+        if (m.watermarkUri != null) Row(Modifier.fillMaxWidth().background(Carbon).padding(horizontal = 16.dp)) {
+            ChipRow(listOf(false to "Watermark", true to if (m.video) "Video gốc" else "Ảnh gốc"), original) { original = it }
         }
         Column(Modifier.weight(0.44f).background(Carbon).verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             if (m.state == StampState.PENDING) Text("Đang chờ đóng dấu…", Modifier.padding(16.dp), color = Yellow)
             if (m.state == StampState.FAILED || m.state == StampState.CANCELLED) Column(Modifier.padding(16.dp)) {
                 Text(if (m.state == StampState.CANCELLED) "Đã dừng đóng dấu." else "Chưa đóng dấu được: ${m.error}", color = Danger)
-                Text("Ảnh gốc vẫn được giữ nguyên.", color = Silver)
+                Text("File gốc vẫn được giữ nguyên.", color = Silver)
             }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp)) {
                 Button({ go("editor?media=${m.id}") }) { Text("Sửa watermark") }
@@ -215,7 +215,7 @@ fun DetailScreen(vm: MainViewModel, id: Long, go: (String) -> Unit, back: () -> 
             }
             Section("Chất lượng") {
                 Info("Kích thước", "${m.width} × ${m.height} (${"%.1f".format(m.width.toLong() * m.height / 1e6)} MP)")
-                Info("Ảnh gốc", mb(m.sizeOriginal) + (facts?.second?.let { " · JPEG ~${it.estimatedQuality}, ${it.subsampling}" + if (it.hasGainMap) ", Ultra HDR" else "" } ?: ""))
+                Info(if (m.video) "Video gốc" else "Ảnh gốc", mb(m.sizeOriginal) + (facts?.second?.let { " · JPEG ~${it.estimatedQuality}, ${it.subsampling}" + if (it.hasGainMap) ", Ultra HDR" else "" } ?: ""))
                 if (m.watermarkUri != null) { Info("Watermark", "${mb(m.sizeWatermark)} · xử lý ${"%.1f".format(m.stampMillis / 1000f)} giây"); m.stampMethod?.let { Info("Cách đóng dấu", it) } }
                 facts?.first?.summary()?.forEach { (k, v) -> Info(k, v) }
             }

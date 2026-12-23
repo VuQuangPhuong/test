@@ -179,7 +179,7 @@ fun SettingsScreen(vm: MainViewModel, go: (String) -> Unit) {
             }
             Section("Sao lưu") {
                 LinkRow("Sao lưu ngay", "Cấu hình, mẫu, logo, dự án, danh sách ảnh. File ảnh nằm trong thư viện máy.") { vm.backupNow() }
-                LinkRow("Khôi phục từ file sao lưu", null) { restore.launch(arrayOf("application/zip", "application/octet-stream")) }
+                LinkRow("Khôi phục từ file sao lưu", null) { restore.open(vm, arrayOf("application/zip", "application/octet-stream")) }
             }
             Section("Giới thiệu") {
                 Text("VTP ShotCamera ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
@@ -240,7 +240,7 @@ fun DiagnosticScreen(vm: MainViewModel, back: () -> Unit) {
                                 c.bind(owner, pv.surfaceProvider, BindSpec())
                                 val lenses = c.lenses
                                 for (l in lenses) {
-                                    val r = test(l.id, "CameraX", "cao nhất") { f -> c.bind(owner, pv.surfaceProvider, BindSpec(lensId = l.id, front = l.front)); delay(1200); c.takePhoto(f, null, false) }
+                                    val r = test(l.id, "CameraX", "cao nhất") { f -> c.bind(owner, pv.surfaceProvider, BindSpec(lensId = l.id, front = l.front)); delay(1200); c.takePhoto(f, null, false) { late -> late.delete() } }
                                     tests = tests + r
                                 }
                                 c.unbind(); delay(400)
@@ -281,4 +281,9 @@ fun DiagnosticScreen(vm: MainViewModel, back: () -> Unit) {
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+/** Máy không có trình chọn file (hiếm gặp) thì báo cho người dùng, không để ứng dụng sập. */
+internal fun <I> androidx.activity.result.ActivityResultLauncher<I>.open(vm: MainViewModel, input: I) {
+    try { launch(input) } catch (_: android.content.ActivityNotFoundException) { vm.say("Máy không có ứng dụng chọn file phù hợp") }
 }

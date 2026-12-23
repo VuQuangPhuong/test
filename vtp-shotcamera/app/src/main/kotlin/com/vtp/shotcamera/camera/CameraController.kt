@@ -262,7 +262,8 @@ class CameraController(private val context: Context) {
     fun torch(on: Boolean) { camera?.cameraControl?.enableTorch(on) }
 
     /** Trả về file JPEG do camera xuất ra; CameraX chỉ ghi thêm EXIF hướng và GPS, không nén lại. */
-    suspend fun takePhoto(file: File, fix: GeoFix?, playSound: Boolean): File {
+    /** [late] nhận ảnh về sau khi nơi gọi đã thôi chờ, để không bỏ sót tấm nào. */
+    suspend fun takePhoto(file: File, fix: GeoFix?, playSound: Boolean, late: (File) -> Unit): File {
         val ic = imageCapture ?: error("Camera chưa sẵn sàng")
         val meta = ImageCapture.Metadata().apply {
             if (fix != null) location = Location("vtp").apply {
@@ -276,7 +277,7 @@ class CameraController(private val context: Context) {
                 ImageCapture.OutputFileOptions.Builder(file).setMetadata(meta).build(), ContextCompat.getMainExecutor(context),
                 object : ImageCapture.OnImageSavedCallback {
                     override fun onCaptureStarted() { if (playSound) sound.play(MediaActionSound.SHUTTER_CLICK) }
-                    override fun onImageSaved(r: ImageCapture.OutputFileResults) { if (c.isActive) c.resume(file) }
+                    override fun onImageSaved(r: ImageCapture.OutputFileResults) { if (c.isActive) c.resume(file) else late(file) }
                     override fun onError(e: ImageCaptureException) { if (c.isActive) c.resumeWithException(e) }
                 },
             )

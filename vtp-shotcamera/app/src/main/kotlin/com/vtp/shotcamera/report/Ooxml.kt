@@ -54,7 +54,7 @@ object Ooxml {
         z.add("xl/worksheets/sheet1.xml", b.toString())
     }
 
-    fun docx(o: OutputStream, spec: ReportSpec, pics: List<Pic>, header: List<String>) = ZipOutputStream(o).use { z ->
+    fun docx(o: OutputStream, spec: ReportSpec, pics: List<Pic>, header: List<String>, company: String = "", department: String = "") = ZipOutputStream(o).use { z ->
         z.add("[Content_Types].xml", XML + """<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>""")
         z.add("_rels/.rels", XML + """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="$REL/officeDocument" Target="word/document.xml"/></Relationships>""")
         val rels = StringBuilder(XML + """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">""")
@@ -68,9 +68,11 @@ object Ooxml {
         val cellW = (pageW - 2 * margin) / cols
         // 1 twip = 635 EMU; chừa chỗ chú thích và tiêu đề trang
         val maxW = (cellW - 220) * 635L
-        val maxH = (((pageH - 2 * margin - 1400) / rows) - 1000).toLong() * 635L
+        val maxH = (((pageH - 2 * margin - 2400) / rows) - 1000).toLong() * 635L
         val b = StringBuilder(XML)
         b.append("""<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="$REL" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>""")
+        if (company.isNotBlank()) b.append(para(company.uppercase(), 20, bold = true))
+        if (department.isNotBlank()) b.append(para(department, 17, color = "444444"))
         b.append(para(spec.title, 30, bold = true, center = true))
         header.forEach { b.append(para(it, 20)) }
         b.append("<w:tbl><w:tblPr><w:tblW w:w=\"${cellW * cols}\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>" + "<w:gridCol w:w=\"$cellW\"/>".repeat(cols) + "</w:tblGrid>")

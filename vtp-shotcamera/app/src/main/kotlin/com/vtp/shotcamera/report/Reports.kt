@@ -82,7 +82,7 @@ class Reports @Inject constructor(
                     val b = picture(m, spec, 1400)
                     val jpg = b?.let { bm -> ByteArrayOutputStream().also { bm.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray() }
                     Ooxml.Pic(jpg, b?.width ?: 1, b?.height ?: 1, caption(i, m, spec)).also { b?.recycle() }
-                }, header(s, photos))
+                }, header(s, photos), s.profile.company, department(s))
                 Format.XLSX -> Ooxml.xlsx(o, HEAD, list.mapIndexed(::row))
                 Format.CSV -> o.write(csv(list).toByteArray())
                 Format.ZIP -> zip(o, list, status)
@@ -94,6 +94,8 @@ class Reports @Inject constructor(
 
     private fun picture(m: MediaItem, spec: ReportSpec, side: Int): Bitmap? =
         engine.preview({ storage.open(Uri.parse(if (spec.useWatermarked) m.watermarkUri ?: m.originalUri else m.originalUri)) }, side)
+
+    private fun department(s: AppSettings) = listOf(s.profile.department, s.profile.room).filter { it.isNotBlank() }.joinToString(" – ")
 
     private fun header(s: AppSettings, items: List<MediaItem>): List<String> {
         fun uniq(f: (MediaItem) -> String) = items.map(f).filter { it.isNotBlank() }.distinct().joinToString(", ")
@@ -148,7 +150,7 @@ class Reports @Inject constructor(
                     }
                     var ty = y
                     if (s.profile.company.isNotBlank()) ty += c.text(s.profile.company.uppercase(), tp(10f, bold), x, ty, pw - x - m)
-                    val dep = listOf(s.profile.department, s.profile.room).filter { it.isNotBlank() }.joinToString(" – ")
+                    val dep = department(s)
                     if (dep.isNotBlank()) ty += c.text(dep, tp(8.5f, regular, Color.DKGRAY), x, ty, pw - x - m)
                     y = maxOf(ty, y + 36f) + 8
                     y += c.text(spec.title, tp(15f, bold), m, y, pw - 2 * m, Layout.Alignment.ALIGN_CENTER) + 6
@@ -319,8 +321,7 @@ class Backup @Inject constructor(
         val gone = add.count { !storage.exists(it.originalUri) }
         // Bỏ các mục mà file ảnh không còn trên máy này
         add.filter { storage.exists(it.originalUri) }.forEach { dao.insert(it.copy(id = 0)) }
-        val cur = settings.current()
-        settings.update { d.settings.copy(seq = maxOf(cur.seq.takeIf { cur.seqDate == d.settings.seqDate } ?: 0, d.settings.seq), honorSessionStart = 0) }
+        settings.update { d.settings.copy(seqs = (it.seqs.keys + d.settings.seqs.keys).associateWith { k -> maxOf(it.seqs[k] ?: 0, d.settings.seqs[k] ?: 0) }, honorSessionStart = 0) }
         return "Đã khôi phục cấu hình, ${d.projects.size} dự án, ${add.size - gone} ảnh" + if (gone > 0) " ($gone ảnh không còn file trên máy)" else ""
     }
 }

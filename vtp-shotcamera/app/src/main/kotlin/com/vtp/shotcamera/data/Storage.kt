@@ -79,6 +79,12 @@ class Storage @Inject constructor(@param:ApplicationContext val context: Context
 
     fun delete(uri: String) = runCatching { cr.delete(Uri.parse(uri), null, null) > 0 }.getOrDefault(false)
 
+    /** Xóa bản cũ sau khi bản mới đã lưu xong, rồi trả lại đúng tên (MediaStore thêm " (1)" khi hai bản cùng tồn tại). */
+    fun replace(old: String?, new: Uri, name: String) {
+        if (old == null || old == new.toString() || !delete(old)) return
+        if (displayName(new) != name) runCatching { cr.update(new, ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, name) }, null, null) }
+    }
+
     fun displayName(uri: Uri): String? = runCatching {
         cr.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
     }.getOrNull()
@@ -93,8 +99,9 @@ class Storage @Inject constructor(@param:ApplicationContext val context: Context
         val out = ArrayList<Uri>()
         cr.query(
             base, arrayOf(MediaStore.Images.Media._ID),
-            "${MediaStore.Images.Media.DATE_ADDED} >= ? AND ${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?",
-            arrayOf((since / 1000 - 1).toString(), "DCIM/%"),
+            "${MediaStore.Images.Media.DATE_ADDED} >= ? AND ${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? AND ${MediaStore.Images.Media.DATE_MODIFIED} <= ?",
+            // Camera có thể ghi ảnh rồi xử lý và ghi lại; chỉ nhận khi file đã yên 3 giây
+            arrayOf((since / 1000 - 1).toString(), "DCIM/%", (System.currentTimeMillis() / 1000 - 3).toString()),
             "${MediaStore.Images.Media._ID} ASC",
         )?.use { c -> while (c.moveToNext()) out += Uri.withAppendedPath(base, c.getLong(0).toString()) }
         return out

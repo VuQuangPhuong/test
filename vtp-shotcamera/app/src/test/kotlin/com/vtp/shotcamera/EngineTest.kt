@@ -203,6 +203,14 @@ class EngineTest {
         assertEquals("a&amp;b&lt;", Ooxml.esc("a&b\u0001<"))
     }
 
+    @Test fun `ma anh khong trung khi nhap anh cu`() = kotlinx.coroutines.runBlocking {
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+        val repo = com.vtp.shotcamera.data.SettingsRepository(ctx, scope)
+        val today = java.time.LocalDate.of(2026, 12, 23); val old = today.minusDays(3)
+        val codes = listOf(today, today, old, today, old, today).map { repo.nextSequence(it).first }
+        assertEquals(listOf("VTP-20261223-0001", "VTP-20261223-0002", "VTP-20261220-0001", "VTP-20261223-0003", "VTP-20261220-0002", "VTP-20261223-0004"), codes)
+    }
+
     /** Xuất ảnh minh họa để kiểm tra bằng mắt; chỉ chạy khi đặt VTP_OUT và VTP_PHOTO. */
     @Test fun `xuat anh minh hoa`() {
         val out = System.getProperty("vtp.out").orEmpty()

@@ -72,8 +72,8 @@ data class AppSettings(
     // Khác
     val appLock: Boolean = false,
     val siteRadiusM: Int = 300,
-    val seqDate: String = "",
-    val seq: Int = 0,
+    /** Số thứ tự đã cấp theo từng ngày chụp (yyyyMMdd). Đếm riêng để nhập ảnh cũ không làm trùng mã của hôm nay. */
+    val seqs: Map<String, Int> = emptyMap(),
     /** Mốc thời gian mở camera HONOR (HIGH-RES); 0 = không có phiên chờ. */
     val honorSessionStart: Long = 0,
 ) {
@@ -127,7 +127,7 @@ class SettingsRepository @Inject constructor(
     /** Cấp mã ảnh VTP-YYYYMMDD-0001, đếm lại từ đầu mỗi ngày. */
     suspend fun nextSequence(date: LocalDate): Pair<String, Int> {
         val d = date.format(DateTimeFormatter.BASIC_ISO_DATE)
-        val s = update { if (it.seqDate == d) it.copy(seq = it.seq + 1) else it.copy(seqDate = d, seq = 1) }
-        return "VTP-$d-%04d".format(s.seq) to s.seq
+        val n = update { it.copy(seqs = it.seqs + (d to (it.seqs[d] ?: 0) + 1)) }.seqs.getValue(d)
+        return "VTP-$d-%04d".format(n) to n
     }
 }

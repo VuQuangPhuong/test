@@ -1,6 +1,6 @@
 # Tình trạng dự án – phiên bản 1.0.0
 
-Ba mức: **Xong** (có mã và đã kiểm thử, xem TEST_REPORT.md để biết kiểm bằng cách nào), **Cần máy thật** (có mã, chỉ kết luận được trên HONOR 400 Pro), **Chưa làm** (không có trong ứng dụng, không có nút giả).
+Ba mức: **Xong** (có mã, đã kiểm bằng test tự động hoặc trên máy ảo Android 14, xem TEST_REPORT.md; vẫn nên thử lại trên máy thật), **Cần máy thật** (có mã nhưng chưa kiểm được, chỉ kết luận được trên HONOR 400 Pro), **Chưa làm** (không có trong ứng dụng, không có nút giả).
 
 ## Giai đoạn 1 – Camera và chất lượng ảnh
 
@@ -8,10 +8,11 @@ Ba mức: **Xong** (có mã và đã kiểm thử, xem TEST_REPORT.md để bi�
 |---|---|
 | Một lần chụp – hai file, ảnh gốc giữ nguyên byte | Xong |
 | Đóng dấu JPEG không nén lại phần ngoài watermark, tới 200MP | Xong |
-| CameraX: chụp, zoom, lấy nét, flash, hẹn giờ, chụp liên tiếp | Xong |
+| CameraX: chụp một tấm | Xong |
+| Zoom, lấy nét, flash, hẹn giờ, chụp liên tiếp | Cần máy thật |
 | PRO: EV, ISO, tốc độ, nét, cân bằng trắng | Cần máy thật |
 | Camera2 độ phân giải tối đa | Cần máy thật |
-| Mở camera HONOR và tự nhận ảnh HIGH-RES | Cần máy thật |
+| Mở camera máy và tự nhận ảnh 200MP | Luồng nhận ảnh đã chạy với camera giả lập; cần máy thật để xác nhận với camera HONOR |
 | HDR/Đêm của hãng qua CameraX Extensions, Ultra HDR | Cần máy thật |
 | Nhận ảnh qua Chia sẻ và nhập ảnh | Xong |
 | Chẩn đoán phần cứng, xuất JSON | Xong |
@@ -23,7 +24,8 @@ Ba mức: **Xong** (có mã và đã kiểm thử, xem TEST_REPORT.md để bi�
 | 21 mẫu, kéo thả, 9 vị trí, phông, màu, nền | Xong |
 | Trường tùy chỉnh, đổi nhãn, đổi thứ tự | Xong |
 | Logo: xóa nền, viền trắng, đổi cỡ, nhiều logo | Xong |
-| GPS, địa chỉ, hướng chụp, QR | Xong; địa chỉ cần máy thật có mạng |
+| GPS, mã QR | Xong |
+| Địa chỉ, hướng chụp | Cần máy thật |
 | Bản đồ thu nhỏ OpenStreetMap | Cần máy thật có mạng |
 | Vẽ chú thích lên ảnh: mũi tên, khung, khoanh, vẽ tay, chữ, che kín | Xong |
 
@@ -31,13 +33,15 @@ Ba mức: **Xong** (có mã và đã kiểm thử, xem TEST_REPORT.md để bi�
 
 | Hạng mục | Tình trạng |
 |---|---|
-| Dự án, thư viện, tìm kiếm, yêu thích, chọn nhiều | Xong |
-| Ghép ảnh, so sánh trước/sau | Xong |
+| Dự án, thư viện | Xong |
+| Tìm kiếm, yêu thích, chọn nhiều | Có mã, chưa thử bằng tay |
+| Ghép ảnh, so sánh trước/sau | Có mã, chưa thử bằng tay |
 | PDF, DOCX, XLSX, CSV, ZIP, KML | Xong |
 | SHA-256, chữ ký Keystore, kiểm tra thay đổi | Xong |
 | Khóa sinh trắc học | Cần máy thật |
 | Sao lưu, khôi phục | Xong |
-| Video 4K và bản có watermark | Cần máy thật |
+| Video HD và bản có watermark | Xong |
+| Video 4K, 60 fps | Cần máy thật |
 
 ## Chưa làm
 

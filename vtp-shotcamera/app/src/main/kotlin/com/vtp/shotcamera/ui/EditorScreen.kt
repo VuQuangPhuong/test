@@ -147,15 +147,15 @@ fun EditorScreen(vm: MainViewModel, mediaId: Long, back: () -> Unit) {
                         val l = cfg.logos
                         vm.edit { s -> s.copy(templates = s.templates.map { it.copy(logos = l) }) }
                         vm.say("Mọi mẫu đã dùng logo này")
-                    })) { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                    })) { pick.open(vm, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                     3 -> PositionTab(cfg, selected) { cfg = it }
                 }
                 if (target == null) {
                     HorizontalDivider(Modifier.padding(vertical = 12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton({ save(true) }) { Text("Lưu thành mẫu mới") }
-                        TextButton({ exporter.launch("Mau_${cfg.name}.json") }) { Text("Xuất JSON") }
-                        TextButton({ importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Nhập JSON") }
+                        TextButton({ exporter.open(vm, "Mau_${cfg.name}.json") }) { Text("Xuất JSON") }
+                        TextButton({ importer.open(vm, arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Nhập JSON") }
                     }
                     if (settings.templates.size > 1 && cfg.id.startsWith("u")) TextButton({
                         vm.edit { s -> s.copy(templates = s.templates.filter { it.id != cfg.id }, activeTemplate = if (s.activeTemplate == cfg.id) "site" else s.activeTemplate) }; back()

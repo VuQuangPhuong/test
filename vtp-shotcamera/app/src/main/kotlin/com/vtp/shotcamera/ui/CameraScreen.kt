@@ -67,7 +67,9 @@ import com.vtp.shotcamera.location.GeoFix
 import com.vtp.shotcamera.watermark.WatermarkConfig
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -105,6 +107,9 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
     var focusAt by remember { mutableStateOf<Offset?>(null) }
     var countdown by remember { mutableIntStateOf(0) }
     var shooting by remember { mutableStateOf(false) }
+    // Đang chờ camera trả ảnh: nối lại camera hoặc rời màn hình lúc này sẽ làm mất tấm đang chụp, nên phải đợi
+    var capturing by remember { mutableStateOf(false) }
+    fun leave(to: () -> Unit) { scope.launch { snapshotFlow { capturing }.first { !it }; to() } }
     var flashFrame by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf<String?>(null) }
     var recordStart by remember { mutableLongStateOf(0L) }
@@ -207,6 +212,7 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
 
     LaunchedEffect(granted, mode == Mode.HONOR, mode == Mode.VIDEO, front, lensId, enhance, settings.wide16x9, settings.ultraHdr, quality, fps, rebind) {
         if (!granted) return@LaunchedEffect
+        snapshotFlow { capturing }.first { !it }
         if (mode == Mode.HONOR) { controller.unbind(); info = null; return@LaunchedEffect }
         try {
             val i = controller.bind(owner, previewView.surfaceProvider, BindSpec(mode == Mode.VIDEO, lensId, front, settings.wide16x9, settings.ultraHdr, enhance, quality, fps))
@@ -218,6 +224,18 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
             error = e.message ?: "Không mở được camera"
         }
     }
+    // Camera bị ứng dụng khác giữ hoặc mở quá chậm thì CameraX có thể bỏ cuộc mà không báo; tự nối lại tối đa 3 lần
+    var retries by remember { mutableIntStateOf(0) }
+    LaunchedEffect(info, rebind) {
+        if (info == null) return@LaunchedEffect
+        while (retries < 3) {
+            delay(10_000)
+            if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || maxBusy || recording || capturing) continue
+            if (previewView.previewStreamState.value == PreviewView.StreamState.STREAMING) { retries = 0; return@LaunchedEffect }
+            retries++; rebind++
+        }
+        vm.say("Camera không phản hồi. Đóng ứng dụng khác đang dùng camera rồi mở lại VTP.")
+    }
     LaunchedEffect(flash) { controller.flash(flash) }
     LaunchedEffect(pro, mode) { if (info != null && mode != Mode.HONOR) controller.applyPro(if (mode == Mode.PRO) pro else ProParams()) }
 
@@ -227,10 +245,12 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
     suspend fun shootOnce() {
         val shot = vm.pipeline.snapshot(settings)
         try {
-            val f = controller.takePhoto(captureFile(), shot.second, settings.shutterSound)
+            capturing = true
+            val f = withTimeoutOrNull(30_000) { controller.takePhoto(captureFile(), shot.second, settings.shutterSound) { vm.ingestShot(Source.CAMERAX, it, shot, config) } }
+            if (f == null) { rebind++; vm.say("Camera không phản hồi, đang kết nối lại. Hãy chụp lại."); return }
             flashFrame = true
             vm.ingestShot(Source.CAMERAX, f, shot, config)
-        } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; vm.say("Chụp lỗi: ${e.message}") }
+        } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; vm.say("Chụp lỗi: ${e.message}") } finally { capturing = false }
     }
 
     suspend fun shootMax() {
@@ -316,7 +336,7 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
                 Modifier.clip(RoundedCornerShape(16.dp)).background(Panel).clickable { sheet = "options" }.padding(horizontal = 12.dp, vertical = 7.dp), color = Color.White, style = MaterialTheme.typography.labelMedium,
             )
             GpsChip(settings.gps && !settings.personalMode, fix, now, vm) { sheet = "gps" }
-            TopIcon(Icons.Default.Settings, "Cài đặt", false, iconTurn) { tab("settings") }
+            TopIcon(Icons.Default.Settings, "Cài đặt", false, iconTurn) { leave { tab("settings") } }
         }
 
         // Khung ngắm
@@ -423,7 +443,7 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
         // Nút chụp
         Row(Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             val last = media.firstOrNull()
-            Box(Modifier.size(54.dp).clip(RoundedCornerShape(14.dp)).background(Panel).border(1.dp, Color(0xFF33363E), RoundedCornerShape(14.dp)).clickable(enabled = !recording) { tab("gallery") }.semantics { contentDescription = "Thư viện" }, Alignment.Center) {
+            Box(Modifier.size(54.dp).clip(RoundedCornerShape(14.dp)).background(Panel).border(1.dp, Color(0xFF33363E), RoundedCornerShape(14.dp)).clickable(enabled = !recording) { leave { tab("gallery") } }.semantics { contentDescription = "Thư viện" }, Alignment.Center) {
                 if (last == null) Icon(Icons.Default.PhotoLibrary, null, tint = Silver)
                 else rememberThumb(vm, last, 200)?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             }
@@ -455,7 +475,7 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
     // ======================= Bảng chọn =======================
     if (sheet != null) ModalBottomSheet({ sheet = null }, containerColor = Carbon, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         when (sheet) {
-            "templates" -> TemplateSheet(vm, settings, { sheet = null }) { sheet = null; go("editor") }
+            "templates" -> TemplateSheet(vm, settings, { sheet = null }) { sheet = null; leave { go("editor") } }
             "job" -> JobSheet(vm, settings, projects) { sheet = null }
             "gps" -> GpsSheet(vm, settings, fix, heading, now)
             "options" -> Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {

@@ -206,7 +206,7 @@ class Pipeline @Inject constructor(
                 storage.save(Folder.LIGHT, "${m.name}_nhe.jpg", "image/jpeg", l)
                 l.delete()
             }
-            m.watermarkUri?.let(storage::delete)
+            storage.replace(m.watermarkUri, uri, "${m.name}_WM.jpg")
             // Đọc lại bản ghi: người dùng có thể vừa đánh dấu yêu thích hoặc xóa
             val cur = dao.get(m.id)
             if (cur == null) storage.delete(uri.toString()) else dao.update(cur.copy(

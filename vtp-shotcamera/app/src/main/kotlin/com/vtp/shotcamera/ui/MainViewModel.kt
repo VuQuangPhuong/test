@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -115,11 +116,13 @@ class MainViewModel @Inject constructor(
                 val s = settingsRepo.current()
                 if (s.honorSessionStart == 0L) return@launch
                 var got = 0
-                repeat(12) {
+                var idle = 0
+                // Chưa thấy ảnh nào thì chờ tới 1 phút, đã nhận được thì chờ thêm 20 giây xem còn ảnh nữa không
+                while (idle++ < if (got == 0) 30 else 10) {
                     val known = dao.knownOriginals().toSet()
                     val fresh = withContext(Dispatchers.IO) { storage.newCameraPhotos(s.honorSessionStart) }.filter { it.toString() !in known }
                     if (fresh.isNotEmpty()) {
-                        got += fresh.size
+                        got += fresh.size; idle = 0
                         ingestUris(Source.HONOR_GALLERY, fresh, reference = true).join()
                     }
                     delay(2000)
@@ -133,7 +136,7 @@ class MainViewModel @Inject constructor(
     fun previewValues(s: AppSettings, project: Project?, fix: GeoFix?, heading: Float?, now: Long): WatermarkValues {
         val p = s.personalMode
         val d = Values.fmt("yyyyMMdd", now)
-        val seq = if (s.seqDate == d) s.seq + 1 else 1
+        val seq = (s.seqs[d] ?: 0) + 1
         return Values.resolve(
             CaptureFacts(now, TimeSource.DEVICE, if (p || !s.gps) null else fix, heading, "VTP-$d-%04d".format(seq), seq),
             if (p) com.vtp.shotcamera.data.Profile(name = s.profile.name) else s.profile, if (p) JobInfo(note = s.job.note) else s.job, if (p) null else project,
@@ -164,6 +167,10 @@ class MainViewModel @Inject constructor(
         if (s.stampPhotos) stampVideo(id)
     }
 
+    private var videoJob: kotlinx.coroutines.Job? = null
+
+    fun stopStamping() { viewModelScope.launch { pipeline.cancelAll(); videoJob?.cancel() } }
+
     private suspend fun stampVideo(id: Long) {
         val m = dao.get(id) ?: return
         val cfg = AppJson.decodeFromString<WatermarkConfig>(m.configJson).copy(showSeconds = true)
@@ -173,12 +180,17 @@ class MainViewModel @Inject constructor(
         val t = System.currentTimeMillis()
         try {
             busy.value = "Đang đóng dấu video…"
-            VideoStamper(context).stamp(src, dst, { sec, w, h ->
+            val job = appScope.async { VideoStamper(context).stamp(src, dst, { sec, w, h ->
                 val at = (m.takenAt ?: 0) + sec * 1000L
                 renderer.layout(cfg, base.copy(time = Values.fmt("HH:mm", at), seconds = Values.fmt(":ss", at), date = Values.date(at)), w, h)
-            }) { p -> busy.value = "Đang đóng dấu video… ${(p * 100).toInt()}%" }
+            }) { p -> busy.value = "Đang đóng dấu video… ${(p * 100).toInt()}%" } }
+            videoJob = job
+            try { job.await() } catch (_: kotlinx.coroutines.CancellationException) {
+                dao.get(id)?.let { dao.update(it.copy(state = StampState.CANCELLED)) }
+                return
+            }
             val uri = storage.save(Folder.VIDEO, "${m.name}_WM.mp4", "video/mp4", dst)
-            m.watermarkUri?.let(storage::delete)
+            storage.replace(m.watermarkUri, uri, "${m.name}_WM.mp4")
             dao.get(id)?.let { dao.update(it.copy(state = StampState.DONE, watermarkUri = uri.toString(), error = null, sizeWatermark = dst.length(),
                 shaWatermark = Storage.sha256(dst.inputStream()), stampMillis = System.currentTimeMillis() - t, stampMethod = "Mã hóa lại video cùng bitrate nguồn (H.264)")) }
         } catch (e: Throwable) {

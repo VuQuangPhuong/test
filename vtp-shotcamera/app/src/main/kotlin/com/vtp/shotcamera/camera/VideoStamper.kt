@@ -66,7 +66,8 @@ class VideoStamper(private val context: Context) {
             val enc = DefaultEncoderFactory.Builder(context).setRequestedVideoEncoderSettings(
                 VideoEncoderSettings.Builder().apply { if (i.bitrate > 0) setBitrate(i.bitrate) }.build(),
             ).build()
-            val t = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264).setEncoderFactory(enc)
+            val t = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264)
+                .setMaxDelayBetweenMuxerSamplesMs(120_000) // mặc định 10 giây dễ hủy oan khi máy nóng hoặc đang bận.setEncoderFactory(enc)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(c: Composition, r: ExportResult) { done.complete(Unit) }
                     override fun onError(c: Composition, r: ExportResult, e: ExportException) { done.completeExceptionally(e) }
