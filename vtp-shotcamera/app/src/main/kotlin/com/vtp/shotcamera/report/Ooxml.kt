@@ -105,7 +105,8 @@ object Ooxml {
             names.forEach { b.append("<w:tc><w:tcPr><w:tcW w:w=\"$w\" w:type=\"dxa\"/></w:tcPr>${para(it.uppercase(), 20, bold = true, center = true)}${para("(Ký, ghi rõ họ tên)", 16, center = true)}</w:tc>") }
             b.append("</w:tr></w:tbl>")
         }
-        b.append("""<w:p/><w:sectPr><w:pgSz w:w="$pageW" w:h="$pageH"${if (spec.landscape) " w:orient=\"landscape\"" else ""}/><w:pgMar w:top="$margin" w:right="$margin" w:bottom="$margin" w:left="$margin" w:header="400" w:footer="400" w:gutter="0"/></w:sectPr></w:body></w:document>""")
+        // Đoạn cuối bắt buộc phải có sau bảng; thu nhỏ để không đẩy ra một trang trắng
+        b.append("""<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p><w:sectPr><w:pgSz w:w="$pageW" w:h="$pageH"${if (spec.landscape) " w:orient=\"landscape\"" else ""}/><w:pgMar w:top="$margin" w:right="$margin" w:bottom="$margin" w:left="$margin" w:header="400" w:footer="400" w:gutter="0"/></w:sectPr></w:body></w:document>""")
         z.add("word/document.xml", b.toString())
         z.add("word/_rels/document.xml.rels", rels.append("</Relationships>").toString())
     }

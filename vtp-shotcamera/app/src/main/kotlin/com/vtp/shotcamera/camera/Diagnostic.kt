@@ -2,6 +2,7 @@ package com.vtp.shotcamera.camera
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.ImageFormat
 import android.hardware.camera2.CameraCharacteristics as CC
 import android.hardware.camera2.CameraExtensionCharacteristics
@@ -11,6 +12,7 @@ import android.hardware.camera2.params.StreamConfigurationMap
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.provider.MediaStore
 import android.util.Size
 import kotlinx.serialization.Serializable
 
@@ -44,7 +46,14 @@ data class CameraReport(
 )
 
 @Serializable
-data class CaptureTest(val cameraId: String, val engine: String, val requested: String, val actual: String?, val bytes: Long, val millis: Long, val ok: Boolean, val error: String? = null)
+data class CaptureTest(val cameraId: String, val engine: String, val requested: String, val actual: String?, val bytes: Long, val millis: Long, val ok: Boolean, val error: String? = null,
+    val focalMm: Double? = null, val focal35: String? = null, val aperture: Double? = null, val iso: String? = null, val exposureSec: Double? = null,
+    val jpegQuality: Int? = null, val subsampling: String? = null, val ultraHdr: Boolean = false)
+
+/** Đặc điểm kỹ thuật của ảnh do camera máy vừa chụp. Không ghi tên file, ngày giờ hay vị trí. */
+@Serializable
+data class GalleryPhoto(val mime: String, val width: Int, val height: Int, val bytes: Long, val make: String?, val focalMm: Double?, val focal35: String?, val iso: String?, val exposureSec: Double?,
+    val jpegQuality: Int?, val subsampling: String?, val progressive: Boolean?, val ultraHdr: Boolean?, val losslessStampable: Boolean)
 
 @Serializable
 data class DeviceReport(
@@ -54,6 +63,8 @@ data class DeviceReport(
     val model: String,
     val android: String,
     val sdk: Int,
+    val build: String,
+    val defaultCameraApp: String,
     val ramTotalMb: Long,
     val ramAvailableMb: Long,
     val storageFreeMb: Long,
@@ -65,12 +76,14 @@ data class DeviceReport(
     val testedFailed: List<CaptureTest>,
     val notSupported: List<String>,
     val notTested: List<String>,
+    /** Ảnh mới nhất trong DCIM; null nghĩa là chưa được cấp quyền Ảnh. */
+    val recentCameraPhotos: List<GalleryPhoto>?,
 )
 
 class CameraDiagnostic(private val context: Context) {
     private val manager = context.getSystemService(CameraManager::class.java)
 
-    fun report(tests: List<CaptureTest>, appVersion: String, now: String): DeviceReport {
+    fun report(tests: List<CaptureTest>, photos: List<GalleryPhoto>?, appVersion: String, now: String): DeviceReport {
         val cams = cameras()
         val mem = ActivityManager.MemoryInfo().also { context.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
         val back = cams.filter { it.facing == "BACK" }
@@ -84,14 +97,21 @@ class CameraDiagnostic(private val context: Context) {
         val tested = tests.map { it.cameraId }.toSet()
         val isHonor400Pro = Build.MANUFACTURER.equals("HONOR", true)
         return DeviceReport(
-            "VTP ShotCamera $appVersion", now, Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
+            "VTP ShotCamera $appVersion", now, Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT, Build.DISPLAY, defaultCamera(),
             mem.totalMem shr 20, mem.availMem shr 20, StatFs(Environment.getDataDirectory().path).availableBytes shr 20,
             if (isHonor400Pro) listOf(
                 "HONOR 400 Pro: chính 200MP f/1.9 OIS; tele 50MP f/2.4 OIS 3x; góc rộng 12MP f/2.2; trước 50MP; ảnh tối đa 16384×12288; video tối đa 3840×2160",
             ) else emptyList(),
             cams, tests.filter { it.ok }, tests.filterNot { it.ok }, none,
             cams.filter { it.physicalOf == null && it.id !in tested }.map { "Chụp thử camera ${it.id} (${it.role})" },
+            photos,
         )
+    }
+
+    private fun defaultCamera(): String {
+        val pm = context.packageManager
+        val pkg = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).resolveActivity(pm)?.packageName ?: return "không tìm thấy"
+        return pkg + " " + runCatching { pm.getPackageInfo(pkg, 0).versionName }.getOrNull().orEmpty()
     }
 
     fun cameras(): List<CameraReport> = manager.cameraIdList.flatMap { id ->

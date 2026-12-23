@@ -4,7 +4,7 @@ Tên mục có thể khác đôi chút tùy phiên bản MagicOS.
 
 ## Cài lần đầu
 
-1. Chép `VTP-ShotCamera-v1.0.0.apk` vào máy và mở bằng ứng dụng **Files**.
+1. Chép `VTP-ShotCamera-v1.0.1.apk` vào máy và mở bằng ứng dụng **Files**.
 2. Khi máy hỏi, bật **Cho phép cài ứng dụng từ nguồn này** cho Files.
 3. Nếu máy cảnh báo ứng dụng chưa qua kiểm duyệt: đây là thông báo thường gặp với APK cài ngoài cửa hàng. Chọn tiếp tục nếu file lấy đúng từ nguồn bạn tin.
 4. Mở ứng dụng, cho phép **Camera** và **Vị trí → Vị trí chính xác**.

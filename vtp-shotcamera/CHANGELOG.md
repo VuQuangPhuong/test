@@ -1,5 +1,12 @@
 # Lịch sử thay đổi
 
+## 1.0.1 (23/12/2026)
+
+- Kiểm tra phần cứng camera đo đầy đủ hơn: zoom, ống kính ẩn, Ultra HDR, HDR/Đêm, camera trước độ phân giải lớn, thông số ảnh thật và kiểu file camera máy lưu. File JSON không chứa ảnh, tên file hay vị trí.
+- Camera không phản hồi khi chụp độ phân giải tối đa nay được báo lỗi rõ ràng thay vì dừng im lặng.
+- Báo cáo Word không còn dư trang trắng ở cuối.
+- Thêm tùy chọn build `-PpublicBuild` để tạo APK không kèm hồ sơ riêng.
+
 ## 1.0.0 (23/12/2026)
 
 Bản đầu tiên.

@@ -1,4 +1,4 @@
-# VTP ShotCamera 1.0.0
+# VTP ShotCamera 1.0.1
 
 Ứng dụng Android chụp ảnh hiện trường có đóng dấu thời gian, vị trí, nội dung công việc. Không quảng cáo, không thu phí, không máy chủ.
 

@@ -22,6 +22,7 @@ import android.os.HandlerThread
 import android.util.Size
 import android.view.Surface
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -39,8 +40,12 @@ data class MaxResOption(val cameraId: String, val size: Size, val maximumMode: B
 class MaxResCamera(private val context: Context) {
     private val manager = context.getSystemService(CameraManager::class.java)
 
+    /** Quá thời gian chờ là lỗi của camera, phải báo ra; để nguyên thì coroutine coi như bị hủy và dừng im lặng. */
+    suspend fun capture(opt: MaxResOption, rotationDegrees: Int, file: File, onShutter: () -> Unit = {}): File =
+        try { captureOnce(opt, rotationDegrees, file, onShutter) } catch (_: TimeoutCancellationException) { error("Camera không phản hồi trong thời gian chờ") }
+
     @SuppressLint("MissingPermission")
-    suspend fun capture(opt: MaxResOption, rotationDegrees: Int, file: File, onShutter: () -> Unit = {}): File {
+    private suspend fun captureOnce(opt: MaxResOption, rotationDegrees: Int, file: File, onShutter: () -> Unit): File {
         val thread = HandlerThread("vtp-maxres").apply { start() }
         val handler = Handler(thread.looper)
         val dispatcher = handler.asCoroutineDispatcher()
@@ -147,15 +152,27 @@ class MaxResCamera(private val context: Context) {
 
     companion object {
         /** Mọi kích thước JPEG lớn hơn mức thông thường, lớn nhất trước. */
-        fun options(context: Context): List<MaxResOption> {
+        fun options(context: Context, front: Boolean = false): List<MaxResOption> {
             val m = context.getSystemService(CameraManager::class.java)
             return m.cameraIdList.flatMap { id ->
                 val ch = runCatching { m.getCameraCharacteristics(id) }.getOrNull() ?: return@flatMap emptyList()
-                if (ch.get(CameraCharacteristics.LENS_FACING) == CameraMetadata.LENS_FACING_FRONT) return@flatMap emptyList()
+                if ((ch.get(CameraCharacteristics.LENS_FACING) == CameraMetadata.LENS_FACING_FRONT) != front) return@flatMap emptyList()
                 val normal = CameraDiagnostic.maxJpeg(ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP), highRes = false)
                 CameraDiagnostic.largeSizes(ch).map { (s, max) -> MaxResOption(id, s, max) }
                     .filter { normal == null || it.size.area() > normal.area() * 1.2 }
             }.sortedByDescending { it.size.area() }
+        }
+
+        /** Ống kính ẩn sau camera logic, mỗi ống một cỡ JPEG lớn nhất. Chỉ dùng để chẩn đoán. */
+        fun physicalOptions(context: Context): List<MaxResOption> {
+            val m = context.getSystemService(CameraManager::class.java)
+            return m.cameraIdList.flatMap { id ->
+                val hidden = runCatching { m.getCameraCharacteristics(id).physicalCameraIds }.getOrDefault(emptySet())
+                hidden.mapNotNull { p ->
+                    val s = runCatching { CameraDiagnostic.maxJpeg(m.getCameraCharacteristics(p).get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)) }.getOrNull()
+                    s?.let { MaxResOption(id, it, false, p) }
+                }
+            }
         }
     }
 }

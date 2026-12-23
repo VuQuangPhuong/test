@@ -16,12 +16,15 @@ android {
     namespace = "com.vtp.shotcamera"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
 
+    // -PpublicBuild: APK để đăng công khai, không kèm hồ sơ riêng trong personal.json
+    if (project.hasProperty("publicBuild")) androidResources { ignoreAssetsPatterns += "!personal.json" }
+
     defaultConfig {
         applicationId = "com.vtp.shotcamera"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     signingConfigs {

@@ -107,6 +107,15 @@ class Storage @Inject constructor(@param:ApplicationContext val context: Context
         return out
     }
 
+    /** Vài ảnh mới nhất trong DCIM, để biết camera máy lưu ảnh dạng gì. */
+    fun latestCameraPhotos(n: Int): List<Uri> {
+        val base = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val out = ArrayList<Uri>()
+        cr.query(base, arrayOf(MediaStore.Images.Media._ID), "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?", arrayOf("DCIM/%"), "${MediaStore.Images.Media.DATE_ADDED} DESC")
+            ?.use { c -> while (out.size < n && c.moveToNext()) out += Uri.withAppendedPath(base, c.getLong(0).toString()) }
+        return out
+    }
+
     /**
      * Dọn file tạm sót lại từ lần chạy bị ngắt; bỏ qua file mới vì có thể đang được xử lý.
      * Ảnh/video đã chụp mà chưa kịp lưu (ứng dụng bị tắt giữa chừng) được chuyển vào thư viện máy, không xóa.
