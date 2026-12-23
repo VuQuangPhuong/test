@@ -96,3 +96,27 @@ Kiểm trên máy ảo Android 14, cài mới hoàn toàn:
 
 APK công khai `release/VTP-ShotCamera-v1.0.1.apk` không kèm hồ sơ riêng. SHA-256:
 `b3c7e4fd2c4a94d2006b9045c1013e8052bf3ef1d787e1eaf0a52ee82e688e2c`
+
+## 7. Bản 1.1.0
+
+Xuất phát từ ba lỗi người dùng báo khi chạy trên điện thoại thật. Kiểm trên máy ảo Android 14, nâng cấp đè từ 1.0.1:
+
+| Việc thử | Kết quả |
+|---|---|
+| Test tự động, lint | 13 đạt, 1 bỏ qua; 0 lỗi lint. Có bài kiểm riêng cho lỗi dòng thông tin và cho việc cất ẩn ảnh gốc |
+| Chụp một lần, thư viện máy có một ảnh | Đạt. Ảnh gốc nằm trong vùng riêng của ứng dụng, thư viện máy không thấy |
+| Cặp ảnh trùng do 1.0.1 tạo ra | Đạt, tự dọn sau khi cập nhật; bản gốc chuyển chỗ được đối chiếu SHA-256 trước khi xóa bản cũ |
+| Nâng cấp khi ứng dụng cũ đang ở chế độ PRO (đã bỏ) | Đạt, không sập |
+| Tái hiện lỗi “dòng thông tin có tick nhưng không in” | Trên 1.0.1: xem trước hiện chữ mẫu “Ghi chú”, ảnh không có. Trên 1.1.0: xem trước, khung ngắm và ảnh chụp giống nhau |
+| Thêm dòng tự gõ; cảnh báo khi mẫu thiếu dòng và nút thêm | Đạt |
+| Nhận ảnh qua Chia sẻ khi chưa có quyền đọc GPS của ảnh | Đạt, hỏi quyền rồi giữ đủ GPS, SHA-256 trùng |
+| Xem ảnh gốc cất ẩn, lưu bản gốc ra thư viện, xóa | Đạt, không để lại file thừa |
+| Báo cáo PDF, Word, sao lưu trên bản đã rút gọn mã | Đạt; Word không còn trang trắng thừa |
+| Đóng dấu video trên bản đã rút gọn mã | Đạt với video mẫu 31 khung nạp sẵn. Quay trực tiếp chưa thử lại được ở bản này vì camera ảo quá tải |
+
+Dung lượng APK: 67 MB xuống 7,2 MB.
+
+Lưu ý: khi vừa mở khung ngắm vừa mở bảng nội dung, máy ảo có lúc quá tải và Android tắt ứng dụng vì phản hồi chậm (cũng gặp ở bản 1.0.1). Tắt khung ngắm thì bảng mở bình thường. Chưa đo trên điện thoại thật.
+
+APK công khai `release/VTP-ShotCamera-v1.1.0.apk`, SHA-256:
+`5f5bc3b85807d040a459dfb576e9b452993c782b0506589edf8657ab91bbe31a`

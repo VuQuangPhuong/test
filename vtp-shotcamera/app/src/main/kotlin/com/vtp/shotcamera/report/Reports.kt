@@ -321,7 +321,7 @@ class Backup @Inject constructor(
         val gone = add.count { !storage.exists(it.originalUri) }
         // Bỏ các mục mà file ảnh không còn trên máy này
         add.filter { storage.exists(it.originalUri) }.forEach { dao.insert(it.copy(id = 0)) }
-        settings.update { d.settings.copy(seqs = (it.seqs.keys + d.settings.seqs.keys).associateWith { k -> maxOf(it.seqs[k] ?: 0, d.settings.seqs[k] ?: 0) }, honorSessionStart = 0) }
+        settings.update { d.settings.copy(seqs = (it.seqs.keys + d.settings.seqs.keys).associateWith { k -> maxOf(it.seqs[k] ?: 0, d.settings.seqs[k] ?: 0) }) }
         return "Đã khôi phục cấu hình, ${d.projects.size} dự án, ${add.size - gone} ảnh" + if (gone > 0) " ($gone ảnh không còn file trên máy)" else ""
     }
 }

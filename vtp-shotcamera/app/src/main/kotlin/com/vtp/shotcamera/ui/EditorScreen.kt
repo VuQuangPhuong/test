@@ -40,6 +40,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -105,8 +106,7 @@ fun EditorScreen(vm: MainViewModel, mediaId: Long, back: () -> Unit) {
                 Box(Modifier.padding(6.dp).aspectRatio(ratio).semantics { contentDescription = "Xem trước watermark" }) {
                     if (b != null) Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) else Box(Modifier.fillMaxSize().background(Color(0xFF5E6672)))
                     val cur by rememberUpdatedState(cfg)
-                    val shown = if (target == null) remember(values) { sampleValues(values) } else values
-                    val curValues by rememberUpdatedState(shown)
+                    val curValues by rememberUpdatedState(values)
                     Canvas(Modifier.fillMaxSize().pointerInput(Unit) {
                         detectTapGestures { p ->
                             val s = vm.renderer.layout(cur, curValues, size.width, size.height)
@@ -131,7 +131,7 @@ fun EditorScreen(vm: MainViewModel, mediaId: Long, back: () -> Unit) {
                             }) else cur.copy(x = (cur.x + dx).coerceIn(0f, 1f), y = (cur.y + dy).coerceIn(0f, 1f), scale = (cur.scale * zoom).coerceIn(0.4f, 2.5f))
                         }
                     }) {
-                        val s = vm.renderer.layout(cfg, shown, size.width.toInt(), size.height.toInt())
+                        val s = vm.renderer.layout(cfg, values, size.width.toInt(), size.height.toInt())
                         drawIntoCanvas { s.draw(it.nativeCanvas) }
                         val r = if (selected in s.logos.indices) s.logos[selected] else s.panel
                         if (r != null && !r.isEmpty) drawRect(Orange, Offset(r.left - 6, r.top - 6), Size(r.width() + 12, r.height() + 12), style = Stroke(1.5.dp.toPx()))
@@ -188,23 +188,44 @@ private fun ContentTab(c: WatermarkConfig, v: WatermarkValues, editValues: Boole
     if (editValues) Text("Thời gian và GPS của ảnh không sửa được. Chỉ nội dung mô tả bên dưới sửa được.", Modifier.padding(vertical = 6.dp), color = Yellow, style = MaterialTheme.typography.bodySmall)
 
     Text("Các dòng thông tin", Modifier.padding(top = 10.dp), color = Orange, style = MaterialTheme.typography.titleSmall)
+    Text("Chạm vào một dòng để gõ nội dung. Khung xem trước là đúng những gì sẽ in lên ảnh.", color = Silver, style = MaterialTheme.typography.bodySmall)
     c.fields.forEachIndexed { i, f ->
         fun put(n: FieldItem) = set(c.copy(fields = c.fields.mapIndexed { k, o -> if (k == i) n else o }))
         fun move(d: Int) { val l = c.fields.toMutableList(); l.add(i + d, l.removeAt(i)); set(c.copy(fields = l)) }
-        var open by remember(f.key, f.uid) { mutableStateOf(false) }
+        val auto = v.fields[f.key].orEmpty()
+        val line = f.content(v)
+        var open by remember(f.key, f.uid) { mutableStateOf(f.key == FieldKey.CUSTOM && f.label.isBlank() && f.value.isBlank()) }
         Surface(Modifier.padding(vertical = 4.dp), RoundedCornerShape(12.dp), Panel) {
             Column(Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(f.on, { put(f.copy(on = it)) })
-                    Text(f.label.ifBlank { f.key.label }, Modifier.weight(1f).clickable { open = !open }, maxLines = 1)
+                    Column(Modifier.weight(1f).clickable { open = !open }.padding(vertical = 6.dp)) {
+                        Text(f.label.ifBlank { f.key.label }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            when {
+                                !f.on -> "Đang tắt"
+                                line != null -> "In: " + listOf(line.prefix, line.text).filter { it.isNotBlank() }.joinToString(": ")
+                                f.key.editable -> "Đang trống, chưa in lên ảnh. Chạm để gõ nội dung"
+                                else -> "Chưa có dữ liệu GPS"
+                            },
+                            color = if (f.on && line == null) Yellow else Silver, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     IconButton({ move(-1) }, enabled = i > 0) { Icon(Icons.Default.ArrowUpward, "Lên") }
                     IconButton({ move(1) }, enabled = i < c.fields.lastIndex) { Icon(Icons.Default.ArrowDownward, "Xuống") }
                     IconButton({ open = !open }) { Icon(Icons.Default.Tune, "Tùy chọn dòng") }
                 }
                 if (open) {
-                    Field(if (f.key == FieldKey.CUSTOM) "Tên trường" else "Đổi nhãn", f.label) { put(f.copy(label = it)) }
-                    if (f.key == FieldKey.CUSTOM) Field("Nội dung", f.value) { put(f.copy(value = it)) }
-                    else if (editValues && f.key.group !in listOf("Vị trí", "Khác")) Field("Nội dung", v.fields[f.key].orEmpty()) { t -> setValues(v.copy(fields = v.fields + (f.key to t))) }
+                    if (f.key.editable) {
+                        // Ảnh đã chụp: sửa thẳng dữ liệu của ảnh đó; mẫu: gõ chữ cố định cho mọi ảnh
+                        val own = editValues && f.key != FieldKey.CUSTOM && f.value.isBlank()
+                        Field("Nội dung in lên ảnh", if (own) auto else f.value) { t -> if (own) setValues(v.copy(fields = v.fields + (f.key to t))) else put(f.copy(value = t)) }
+                        if (!editValues && f.key != FieldKey.CUSTOM) Text(
+                            "Để trống thì lấy “${f.key.label}” nhập ở màn hình chụp" + (if (auto.isNotBlank()) " (đang là: $auto)" else "") + ". Gõ vào đây thì mọi ảnh dùng mẫu này đều in chữ đó.",
+                            color = Silver, style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    Field("Nhãn đứng trước (không bắt buộc)", f.label) { put(f.copy(label = it)) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         FilterChip(f.showLabel, { put(f.copy(showLabel = !f.showLabel)) }, { Text("Hiện nhãn") }); Spacer(Modifier.width(8.dp))
                         FilterChip(f.highlight, { put(f.copy(highlight = !f.highlight)) }, { Text("Tô màu nổi bật") }); Spacer(Modifier.weight(1f))
@@ -216,10 +237,13 @@ private fun ContentTab(c: WatermarkConfig, v: WatermarkValues, editValues: Boole
     }
     var menu by remember { mutableStateOf(false) }
     Box {
-        TextButton({ menu = true }) { Icon(Icons.Default.Add, null); Text(" Thêm dòng") }
+        Row {
+            TextButton({ set(c.copy(fields = c.fields + FieldItem(FieldKey.CUSTOM, uid = (c.fields.maxOfOrNull { it.uid } ?: 0) + 1))) }) { Icon(Icons.Default.Add, null); Text(" Dòng tự gõ") }
+            TextButton({ menu = true }) { Icon(Icons.Default.PlaylistAdd, null); Text(" Dòng có sẵn") }
+        }
         DropdownMenu(menu, { menu = false }) {
-            FieldKey.entries.filter { k -> k == FieldKey.CUSTOM || c.fields.none { it.key == k } }.forEach { k ->
-                DropdownMenuItem({ Text("${k.group} · ${k.label}") }, { menu = false; set(c.copy(fields = c.fields + FieldItem(k, label = if (k == FieldKey.CUSTOM) "Trường mới" else "", uid = (c.fields.maxOfOrNull { it.uid } ?: 0) + 1))) })
+            FieldKey.entries.filter { k -> k != FieldKey.CUSTOM && c.fields.none { it.key == k } }.forEach { k ->
+                DropdownMenuItem({ Text("${k.group} · ${k.label}") }, { menu = false; set(c.copy(fields = c.fields + FieldItem(k, uid = (c.fields.maxOfOrNull { it.uid } ?: 0) + 1))) })
             }
         }
     }

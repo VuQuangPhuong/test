@@ -74,7 +74,7 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-enum class Mode(val label: String) { HONOR("HONOR"), PHOTO("ẢNH"), PRO("PRO"), MAX("200MP"), VIDEO("VIDEO"), KCS("KCS") }
+enum class Mode(val label: String) { PHOTO("ẢNH"), VIDEO("VIDEO"), KCS("KCS") }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,7 +99,6 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
     var quality by remember { mutableStateOf(androidx.camera.video.Quality.UHD) }
     var fps by rememberSaveable { mutableIntStateOf(30) }
     var audio by rememberSaveable { mutableStateOf(true) }
-    var pro by remember { mutableStateOf(ProParams()) }
     var info by remember { mutableStateOf<BoundInfo?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var zoom by remember { mutableFloatStateOf(1f) }
@@ -116,7 +115,6 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
     var recordFix by remember { mutableStateOf<GeoFix?>(null) }
     var recordNs by remember { mutableLongStateOf(0L) }
     var paused by remember { mutableStateOf(false) }
-    var maxBusy by remember { mutableStateOf(false) }
     var rebind by remember { mutableIntStateOf(0) }
     val recording = recordStart > 0
 
@@ -127,7 +125,6 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
 
     val project = projects.firstOrNull { it.id == settings.job.projectId }
     val config: WatermarkConfig = if (mode == Mode.KCS && !settings.personalMode) settings.templates.firstOrNull { it.id == "kcs" } ?: settings.active else settings.active
-    val maxOptions = remember(granted) { if (granted) runCatching { MaxResCamera.options(ctx) }.getOrDefault(emptyList()) else emptyList() }
 
     // --- Quyền ---
     val askMain = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -144,45 +141,7 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
     }
     LaunchedEffect(mode) { if (mode == Mode.VIDEO && audio && !has(Manifest.permission.RECORD_AUDIO)) askMic.launch(Manifest.permission.RECORD_AUDIO) }
 
-    // --- Camera mặc định của HONOR ---
-    var honorPath by rememberSaveable { mutableStateOf<String?>(null) } // giữ được khi camera HONOR chiếm RAM và hệ thống tắt ứng dụng
-    val honorShot = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        vm.leavingForCamera = false
-        val f = honorPath?.let(::File)
-        honorPath = null
-        if (f != null && f.length() > 0) vm.ingestShot(Source.HONOR, f, vm.pipeline.snapshot(settings)) else f?.delete()
-    }
-    fun openHonorSingle() {
-        val f = File(File(ctx.cacheDir, "capture").apply { mkdirs() }, "honor_${System.currentTimeMillis()}.jpg")
-        honorPath = f.path
-        val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
-        vm.leavingForCamera = true
-        runCatching {
-            honorShot.launch(Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, uri)
-                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION))
-        }.onFailure { vm.leavingForCamera = false; vm.say("Không mở được ứng dụng camera mặc định") }
-    }
-    fun openHonorSession() {
-        vm.leavingForCamera = true
-        vm.edit { it.copy(honorSessionStart = System.currentTimeMillis()) }
-        runCatching { ctx.startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)) }
-            .onFailure { vm.leavingForCamera = false; vm.edit { it.copy(honorSessionStart = 0) }; vm.say("Không mở được ứng dụng camera mặc định") }
-    }
-    val mediaPerms = when {
-        Build.VERSION.SDK_INT >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED, Manifest.permission.ACCESS_MEDIA_LOCATION)
-        Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.ACCESS_MEDIA_LOCATION)
-        else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.ACCESS_MEDIA_LOCATION)
-    }
-    val askMedia = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (it[mediaPerms[0]] == true) openHonorSession()
-        else vm.say("Cần quyền Ảnh “Cho phép tất cả” để tự nhận ảnh HIGH-RES. Bạn vẫn có thể chụp rồi dùng Chia sẻ → VTP ShotCamera.")
-    }
-    fun honorHighRes() { if (has(mediaPerms[0])) openHonorSession() else askMedia.launch(mediaPerms) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        granted = has(Manifest.permission.CAMERA)
-        if ((vm.settings.value?.honorSessionStart ?: 0) > 0) vm.collectHonorSession()
-        vm.leavingForCamera = false
-    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { granted = has(Manifest.permission.CAMERA) }
 
     // --- Cảm biến & vòng đời ---
     LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.orientation.start(); if (settings.gps) vm.location.start() }
@@ -210,15 +169,13 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
         onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 
-    LaunchedEffect(granted, mode == Mode.HONOR, mode == Mode.VIDEO, front, lensId, enhance, settings.wide16x9, settings.ultraHdr, quality, fps, rebind) {
+    LaunchedEffect(granted, mode == Mode.VIDEO, front, lensId, enhance, settings.wide16x9, settings.ultraHdr, quality, fps, rebind) {
         if (!granted) return@LaunchedEffect
         snapshotFlow { capturing }.first { !it }
-        if (mode == Mode.HONOR) { controller.unbind(); info = null; return@LaunchedEffect }
         try {
             val i = controller.bind(owner, previewView.surfaceProvider, BindSpec(mode == Mode.VIDEO, lensId, front, settings.wide16x9, settings.ultraHdr, enhance, quality, fps))
             info = i; error = null; zoom = 1f; torch = false
             controller.flash(flash)
-            controller.applyPro(if (mode == Mode.PRO) pro else ProParams())
             i.note?.let(vm::say)
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             error = e.message ?: "Không mở được camera"
@@ -230,14 +187,13 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
         if (info == null) return@LaunchedEffect
         while (retries < 3) {
             delay(10_000)
-            if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || maxBusy || recording || capturing) continue
+            if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || recording || capturing) continue
             if (previewView.previewStreamState.value == PreviewView.StreamState.STREAMING) { retries = 0; return@LaunchedEffect }
             retries++; rebind++
         }
         vm.say("Camera không phản hồi. Đóng ứng dụng khác đang dùng camera rồi mở lại VTP.")
     }
     LaunchedEffect(flash) { controller.flash(flash) }
-    LaunchedEffect(pro, mode) { if (info != null && mode != Mode.HONOR) controller.applyPro(if (mode == Mode.PRO) pro else ProParams()) }
 
     // --- Chụp ---
     fun captureFile() = File(File(ctx.cacheDir, "capture").apply { mkdirs() }, "shot_${System.nanoTime()}.jpg")
@@ -253,24 +209,8 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
         } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; vm.say("Chụp lỗi: ${e.message}") } finally { capturing = false }
     }
 
-    suspend fun shootMax() {
-        val o = maxOptions.first()
-        val shot = vm.pipeline.snapshot(settings)
-        maxBusy = true
-        controller.unbind()
-        try {
-            delay(250) // chờ HAL giải phóng camera
-            val deg = when (controller.targetRotation) { ViewSurface.ROTATION_90 -> 270; ViewSurface.ROTATION_180 -> 180; ViewSurface.ROTATION_270 -> 90; else -> 0 }
-            val f = MaxResCamera(ctx).capture(o, deg, captureFile()) { flashFrame = true }
-            vm.ingestShot(Source.CAMERA2, f, shot, config)
-        } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; vm.say("Máy không chụp được ${o.size}: ${e.message}. Hãy dùng camera HONOR chế độ HIGH-RES.") }
-        finally { maxBusy = false; rebind++ }
-    }
-
     fun shutter() {
         when {
-            mode == Mode.HONOR -> openHonorSingle()
-            mode == Mode.MAX && maxOptions.isEmpty() -> honorHighRes()
             mode == Mode.VIDEO && recording -> controller.stopVideo()
             mode == Mode.VIDEO -> {
                 if (vm.storage.freeBytes() < 500_000_000L) { vm.say("Bộ nhớ còn dưới 500 MB, không thể quay"); return }
@@ -299,7 +239,7 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
                 try {
                     for (i in settings.timer downTo 1) { countdown = i; delay(1000) }
                     countdown = 0
-                    if (mode == Mode.MAX) shootMax() else shootOnce()
+                    shootOnce()
                 } finally { countdown = 0; shooting = false }
             }
         }
@@ -330,9 +270,9 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
                 }
             }
             TopIcon(Icons.Default.Timer, "Hẹn giờ", settings.timer > 0, iconTurn, settings.timer.takeIf { it > 0 }?.toString()) { vm.edit { s -> s.copy(timer = when (s.timer) { 0 -> 3; 3 -> 5; 5 -> 10; else -> 0 }) } }
-            val size = if (mode == Mode.MAX && maxOptions.isNotEmpty()) maxOptions.first().size else info?.captureSize
+            val size = info?.captureSize
             Text(
-                when { mode == Mode.HONOR -> "Camera máy"; mode == Mode.VIDEO -> "${info?.quality?.label ?: "–"} · $fps"; size == null -> "–"; else -> size.megapixels() + if (settings.wide16x9) " · 16:9" else " · 4:3" },
+                when { mode == Mode.VIDEO -> "${info?.quality?.label ?: "–"} · $fps"; size == null -> "–"; else -> size.megapixels() + if (settings.wide16x9) " · 16:9" else " · 4:3" },
                 Modifier.clip(RoundedCornerShape(16.dp)).background(Panel).clickable { sheet = "options" }.padding(horizontal = 12.dp, vertical = 7.dp), color = Color.White, style = MaterialTheme.typography.labelMedium,
             )
             GpsChip(settings.gps && !settings.personalMode, fix, now, vm) { sheet = "gps" }
@@ -343,8 +283,7 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
         Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
             val ratio = if (mode == Mode.VIDEO || settings.wide16x9) 9f / 16 else 3f / 4
             Box(Modifier.aspectRatio(ratio).clip(RoundedCornerShape(6.dp)).background(Carbon)) {
-                if (mode == Mode.HONOR) HonorPanel(::openHonorSingle, ::honorHighRes)
-                else if (!granted) PermissionPanel { askMain.launch(arrayOf(Manifest.permission.CAMERA)) }
+                if (!granted) PermissionPanel { askMain.launch(arrayOf(Manifest.permission.CAMERA)) }
                 else {
                     AndroidView({ previewView }, Modifier.fillMaxSize().semantics { contentDescription = "Khung ngắm" }.pointerInput(info) {
                         detectTransformGestures { _, _, z, _ ->
@@ -384,10 +323,6 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
                     focusAt?.let { p -> Canvas(Modifier.fillMaxSize()) { drawCircle(Yellow, 34.dp.toPx(), p, style = Stroke(1.5.dp.toPx())) } }
                     if (countdown > 0) Text("$countdown", Modifier.align(Alignment.Center), color = Color.White, fontSize = 110.sp, fontFamily = Condensed)
                     if (flashFrame) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
-                    if (maxBusy) Box(Modifier.fillMaxSize().background(DeepBlack), Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(); Text("Giữ yên máy, đang chụp độ phân giải tối đa…", Modifier.padding(16.dp), color = Color.White, textAlign = TextAlign.Center) }
-                    }
-                    if (mode == Mode.MAX && maxOptions.isEmpty()) MaxHint(::honorHighRes)
                     error?.let { Text(it, Modifier.align(Alignment.Center).padding(24.dp), color = Danger, textAlign = TextAlign.Center) }
                 }
                 if (recording) Row(Modifier.align(Alignment.TopCenter).padding(10.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xCCB3261E)).padding(horizontal = 12.dp, vertical = 5.dp)) {
@@ -404,11 +339,9 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
             }
         }
 
-        if (mode == Mode.PRO) info?.let { ProBar(pro, it.limits) { p -> pro = p } }
-
         // Zoom
         val i = info
-        if (i != null && mode != Mode.HONOR) Row(Modifier.fillMaxWidth().padding(top = 6.dp).horizontalScroll(rememberScrollState()), Arrangement.Center, Alignment.CenterVertically) {
+        if (i != null) Row(Modifier.fillMaxWidth().padding(top = 6.dp).horizontalScroll(rememberScrollState()), Arrangement.Center, Alignment.CenterVertically) {
             Spacer(Modifier.width(12.dp))
             val steps = (listOf(i.minZoom).filter { it < 0.95f } + listOf(1f, 2f, 3f, 5f, 10f)).filter { it in i.minZoom..i.maxZoom }
             val near = steps.minByOrNull { abs(it - zoom) }
@@ -433,9 +366,9 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
         }
 
         // Chế độ
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.Center) {
+        Row(Modifier.fillMaxWidth(), Arrangement.Center) {
             Mode.entries.forEach { m ->
-                Text(m.label, Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = !recording && !maxBusy) { mode = m }.padding(horizontal = 13.dp, vertical = 9.dp),
+                Text(m.label, Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = !recording) { mode = m }.padding(horizontal = 20.dp, vertical = 9.dp),
                     color = if (m == mode) Orange else Silver, style = MaterialTheme.typography.labelLarge)
             }
         }
@@ -449,12 +382,12 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
             }
             Box(
                 Modifier.size(78.dp).border(4.dp, Color.White, CircleShape).padding(8.dp).clip(CircleShape)
-                    .background(if (mode == Mode.VIDEO) Color(0xFFE53935) else if (mode == Mode.HONOR || mode == Mode.MAX) Orange else Color.White)
+                    .background(if (mode == Mode.VIDEO) Color(0xFFE53935) else Color.White)
                     .semantics { contentDescription = "Chụp" }
                     .pointerInput(mode) {
                         detectTapGestures(
                             onPress = {
-                                val burst = if (mode == Mode.PHOTO || mode == Mode.PRO || mode == Mode.KCS) scope.launch {
+                                val burst = if (mode != Mode.VIDEO) scope.launch {
                                     delay(450) // giữ nút: chụp liên tiếp cho tới khi thả tay
                                     if (shooting) return@launch
                                     shooting = true
@@ -491,7 +424,7 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
                     val modes = info?.enhanceModes.orEmpty()
                     Text("Xử lý của hãng (HDR/Đêm)", color = Silver)
                     if (modes.size > 1) ChipRow(modes.map { it to it.label }, enhance) { enhance = it }
-                    else Text("Máy không mở tính năng này cho ứng dụng ngoài. Cần HDR/Đêm thì dùng chế độ HONOR.", style = MaterialTheme.typography.bodySmall, color = Silver)
+                    else Text("Máy này không mở HDR/Đêm của hãng cho ứng dụng khác.", style = MaterialTheme.typography.bodySmall, color = Silver)
                     if (info?.ultraHdrAvailable == true) ToggleRow("Ultra HDR", settings.ultraHdr, "Lưu thêm dữ liệu dải sáng rộng trong JPEG") { v -> vm.edit { it.copy(ultraHdr = v) } }
                 }
                 Section("Hỗ trợ khung ngắm") {
@@ -555,30 +488,6 @@ private fun BoxScope.LevelLine(vm: MainViewModel) {
 }
 
 @Composable
-private fun HonorPanel(single: () -> Unit, high: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.Center) {
-        Text("Chụp bằng camera của máy", style = MaterialTheme.typography.titleLarge, color = Color.White)
-        Text("Ảnh giữ nguyên thuật toán xử lý của HONOR. VTP chỉ đóng dấu lên bản sao.", Modifier.padding(top = 6.dp, bottom = 18.dp), color = Silver, style = MaterialTheme.typography.bodyMedium)
-        Button(high, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), contentPadding = PaddingValues(16.dp)) {
-            Column { Text("Mở camera, chụp nhiều ảnh"); Text("Dùng được HIGH-RES 200MP, zoom, Đêm. Quay lại đây là ảnh tự được đóng dấu.", style = MaterialTheme.typography.bodySmall) }
-        }
-        Spacer(Modifier.height(10.dp))
-        FilledTonalButton(single, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), contentPadding = PaddingValues(16.dp)) {
-            Column { Text("Chụp nhanh 1 ảnh"); Text("Camera máy trả ảnh thẳng về VTP. Một số máy không cho HIGH-RES ở cách này.", style = MaterialTheme.typography.bodySmall) }
-        }
-    }
-}
-
-@Composable
-private fun BoxScope.MaxHint(open: () -> Unit) {
-    Column(Modifier.align(Alignment.Center).padding(18.dp).clip(RoundedCornerShape(16.dp)).background(Color2.scrim).padding(18.dp)) {
-        Text("Máy không mở độ phân giải tối đa cho ứng dụng ngoài", color = Color.White, style = MaterialTheme.typography.titleMedium)
-        Text("Bấm nút chụp để mở camera HONOR, chọn HIGH-RES rồi chụp. Khi quay lại, VTP tự nhận và đóng dấu đúng độ phân giải gốc.", Modifier.padding(vertical = 8.dp), color = Silver, style = MaterialTheme.typography.bodyMedium)
-        Button(open) { Text("Mở camera HONOR") }
-    }
-}
-
-@Composable
 private fun PermissionPanel(ask: () -> Unit) {
     val ctx = LocalContext.current
     Column(Modifier.fillMaxSize().padding(24.dp), Arrangement.Center, Alignment.CenterHorizontally) {
@@ -587,42 +496,6 @@ private fun PermissionPanel(ask: () -> Unit) {
         Button(ask) { Text("Cấp quyền") }
         TextButton({ ctx.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))) }) { Text("Mở cài đặt ứng dụng") }
     }
-}
-
-@Composable
-private fun ProBar(p: ProParams, l: ProLimits, change: (ProParams) -> Unit) {
-    var tab by rememberSaveable { mutableStateOf("EV") }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
-            val wb = mapOf(1 to "Tự động", 2 to "Đèn sợi đốt", 3 to "Huỳnh quang", 5 to "Nắng", 6 to "Nhiều mây", 8 to "Bóng râm")
-            val items = listOfNotNull(
-                "EV" to if (p.ev == 0) "0" else "%+.1f".format(p.ev * l.evStep),
-                if (l.iso != null) "ISO" to (p.iso?.toString() ?: "A") else null,
-                if (l.shutterNs != null) "Tốc độ" to (p.shutterNs?.let(::shutterText) ?: "A") else null,
-                if (l.minFocus > 0) "Nét" to (p.focus?.let { "%.0f%%".format(it * 100) } ?: "AF") else null,
-                "WB" to (wb[p.wb] ?: "?"),
-            )
-            for ((k, v) in items) FilterChip(tab == k, { tab = k }, { Text("$k $v") })
-            FilterChip(p.lock, { change(p.copy(lock = !p.lock)) }, { Text("Khóa AE") })
-            AssistChip({ change(ProParams()) }, { Text("Đặt lại") })
-        }
-        when (tab) {
-            "EV" -> if (l.ev.upper > l.ev.lower) Slider(p.ev.toFloat(), { change(p.copy(ev = it.roundToInt())) }, valueRange = l.ev.lower.toFloat()..l.ev.upper.toFloat(), enabled = p.iso == null && p.shutterNs == null)
-            "ISO" -> l.iso?.let { r -> LogSlider(p.iso?.toFloat() ?: 200f, r.lower.toFloat(), r.upper.toFloat()) { change(p.copy(iso = it.roundToInt())) } }
-            "Tốc độ" -> l.shutterNs?.let { r -> LogSlider((p.shutterNs ?: 10_000_000L).toFloat(), r.lower.toFloat(), r.upper.coerceAtMost(4_000_000_000L).toFloat()) { change(p.copy(shutterNs = it.toLong())) } }
-            "Nét" -> Slider(p.focus ?: 0f, { change(p.copy(focus = it)) })
-            "WB" -> ChipRow(listOf(1 to "Tự động", 5 to "Nắng", 6 to "Nhiều mây", 8 to "Bóng râm", 2 to "Sợi đốt", 3 to "Huỳnh quang").filter { it.first in l.wb }, p.wb) { change(p.copy(wb = it)) }
-        }
-    }
-}
-
-fun shutterText(ns: Long) = if (ns < 500_000_000) "1/${(1e9 / ns).roundToInt()}" else "%.1fs".format(ns / 1e9)
-
-@Composable
-private fun LogSlider(v: Float, lo: Float, hi: Float, change: (Float) -> Unit) {
-    val a = kotlin.math.ln(lo.coerceAtLeast(1f))
-    val b = kotlin.math.ln(hi)
-    Slider(((kotlin.math.ln(v) - a) / (b - a)).coerceIn(0f, 1f), { change(kotlin.math.exp(a + it * (b - a))) })
 }
 
 @Composable

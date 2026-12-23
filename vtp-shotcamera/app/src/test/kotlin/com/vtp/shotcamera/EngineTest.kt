@@ -22,7 +22,9 @@ import com.vtp.shotcamera.location.GeoFix
 import com.vtp.shotcamera.location.LocationRepository
 import com.vtp.shotcamera.location.MapTiles
 import com.vtp.shotcamera.report.Ooxml
+import com.vtp.shotcamera.watermark.FieldItem
 import com.vtp.shotcamera.watermark.FieldKey
+import com.vtp.shotcamera.watermark.content
 import com.vtp.shotcamera.watermark.LogoItem
 import com.vtp.shotcamera.watermark.LogoTools
 import com.vtp.shotcamera.watermark.Mark
@@ -209,6 +211,34 @@ class EngineTest {
         val today = java.time.LocalDate.of(2026, 12, 23); val old = today.minusDays(3)
         val codes = listOf(today, today, old, today, old, today).map { repo.nextSequence(it).first }
         assertEquals(listOf("VTP-20261223-0001", "VTP-20261223-0002", "VTP-20261220-0001", "VTP-20261223-0003", "VTP-20261220-0002", "VTP-20261223-0004"), codes)
+    }
+
+    @Test fun `dong thong tin in dung chu nguoi dung go`() {
+        val v = com.vtp.shotcamera.watermark.WatermarkValues(time = "08:00", date = "23/12/2026", fields = mapOf(FieldKey.WORK_ITEM to "Tủ điện", FieldKey.COORDS to "10.1, 106.2"))
+        fun line(i: FieldItem) = i.content(v)?.let { it.prefix to it.text }
+        val item = { k: FieldKey, l: String, t: String -> FieldItem(k, label = l, value = t) }
+        assertEquals("nhãn tự đặt, chưa có ghi chú: vẫn phải in", "" to "Cống Bến Mẫu", line(item(FieldKey.NOTE, "Cống Bến Mẫu", "")))
+        assertEquals("Ghi chú" to "Đã nghiệm thu", line(item(FieldKey.NOTE, "", "Đã nghiệm thu")))
+        assertEquals("" to "Chữ tự do", line(item(FieldKey.CUSTOM, "", "Chữ tự do")))
+        assertEquals("chữ cố định thay dữ liệu tự động", "Hạng mục" to "Trạm bơm", line(item(FieldKey.WORK_ITEM, "", "Trạm bơm")))
+        assertEquals("Hạng mục" to "Tủ điện", line(item(FieldKey.WORK_ITEM, "", "")))
+        assertNull("dòng trống thì không in", line(item(FieldKey.NOTE, "", "")))
+        // Không cho gõ tay tọa độ, địa chỉ GPS
+        assertEquals("Tọa độ" to "10.1, 106.2", line(item(FieldKey.COORDS, "", "1.0, 2.0")))
+        assertNull(line(item(FieldKey.ADDRESS, "Vị trí", "Địa chỉ tự bịa")))
+        val cfg = Templates.all.first { it.id == "site" }
+        fun height(f: List<FieldItem>) = renderer.layout(cfg.copy(fields = f), v, 1000, 1000).panel!!.height()
+        assertTrue("bộ vẽ phải có thêm một dòng", height(listOf(item(FieldKey.NOTE, "Cống Bến Mẫu", ""))) > height(emptyList()) + 10)
+    }
+
+    @Test fun `anh goc cat an nguyen byte, trung ten khong ghi de, xoa duoc`() {
+        val st = Storage(ctx)
+        val f = File(ctx.cacheDir, "a.jpg").apply { writeBytes(ByteArray(5000) { it.toByte() }) }
+        val a = st.saveHidden("x_001.jpg", f); val b = st.saveHidden("x_001.jpg", f)
+        assertTrue(a != b); assertTrue(st.isHidden(a.toString())); assertFalse(st.isHidden("content://media/external/images/media/1"))
+        assertEquals(Storage.sha256(f.inputStream()), Storage.sha256(st.open(b)))
+        assertEquals(2 to 10000L, st.hiddenUsage())
+        assertTrue(st.delete(a.toString())); assertFalse(st.exists(a.toString())); assertTrue(st.exists(b.toString()))
     }
 
     /** Xuất ảnh minh họa để kiểm tra bằng mắt; chỉ chạy khi đặt VTP_OUT và VTP_PHOTO. */

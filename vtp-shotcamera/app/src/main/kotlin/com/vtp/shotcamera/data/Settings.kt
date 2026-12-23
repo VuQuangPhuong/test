@@ -68,14 +68,14 @@ data class AppSettings(
     // Lưu ảnh
     val stampPhotos: Boolean = true,
     val lightCopy: Boolean = false,
+    /** false: ảnh gốc cất ẩn, thư viện máy chỉ có một ảnh cho mỗi lần chụp. */
+    val showOriginals: Boolean = false,
     val stripGpsOnShare: Boolean = false,
     // Khác
     val appLock: Boolean = false,
     val siteRadiusM: Int = 300,
     /** Số thứ tự đã cấp theo từng ngày chụp (yyyyMMdd). Đếm riêng để nhập ảnh cũ không làm trùng mã của hôm nay. */
     val seqs: Map<String, Int> = emptyMap(),
-    /** Mốc thời gian mở camera HONOR (HIGH-RES); 0 = không có phiên chờ. */
-    val honorSessionStart: Long = 0,
 ) {
     val active: WatermarkConfig
         get() {

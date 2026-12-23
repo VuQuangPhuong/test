@@ -9,10 +9,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Chỉ để tìm ảnh vừa chụp bằng camera HONOR và đọc GPS gốc trong EXIF -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- Đọc GPS gốc trong EXIF của ảnh được chia sẻ vào ứng dụng -->
     <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
     <!-- Chỉ dùng khi bật bản đồ thu nhỏ; địa chỉ do dịch vụ Geocoder của hệ thống xử lý -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -20,8 +17,6 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <queries>
-        <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
-        <intent><action android:name="android.media.action.STILL_IMAGE_CAMERA" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="geo" /></intent>
         <intent><action android:name="androidx.camera.extensions.action.VENDOR_ACTION" /></intent>
     </queries>
@@ -30,6 +25,7 @@
         android:name=".VtpApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:hasFragileUserData="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:largeHeap="true"

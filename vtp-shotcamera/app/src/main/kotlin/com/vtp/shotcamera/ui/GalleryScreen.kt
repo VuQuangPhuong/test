@@ -127,14 +127,12 @@ fun GalleryScreen(vm: MainViewModel, go: (String) -> Unit) {
 
 @Composable
 fun DeleteDialog(items: List<MediaItem>, close: () -> Unit, go: (Boolean) -> Unit) {
-    var orig by remember { mutableStateOf(false) }
-    val honor = items.count { !it.ownsOriginal }
-    AlertDialog(close, { TextButton({ go(orig) }) { Text("Xóa", color = Danger) } }, dismissButton = { TextButton(close) { Text("Giữ lại") } },
+    var keep by remember { mutableStateOf(false) }
+    AlertDialog(close, { TextButton({ go(keep) }) { Text("Xóa", color = Danger) } }, dismissButton = { TextButton(close) { Text("Hủy") } },
         title = { Text("Xóa ${items.size} mục khỏi VTP?") },
         text = { Column {
-            Text("Bản watermark sẽ bị xóa và không khôi phục được.")
-            if (items.any { it.ownsOriginal }) Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(orig, { orig = it }); Text("Xóa luôn ảnh gốc") }
-            if (honor > 0) Text("$honor ảnh gốc nằm trong thư mục camera HONOR sẽ được giữ nguyên.", color = Silver, style = MaterialTheme.typography.bodySmall)
+            Text(if (keep) "Ảnh có watermark sẽ bị xóa. Ảnh gốc được chuyển ra thư viện máy." else "Ảnh có watermark và ảnh gốc đều bị xóa, không khôi phục được.")
+            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(keep, { keep = it }); Text("Giữ lại ảnh gốc") }
         } })
 }
 
@@ -211,6 +209,7 @@ fun DetailScreen(vm: MainViewModel, id: Long, go: (String) -> Unit, back: () -> 
                 Button({ go("editor?media=${m.id}") }) { Text("Sửa watermark") }
                 if (!m.video) OutlinedButton({ go("markup/${m.id}") }) { Text("Vẽ chú thích") }
                 if (m.state != StampState.PENDING) OutlinedButton({ vm.restamp(m) }) { Text("Đóng dấu lại") }
+                if (vm.storage.isHidden(m.originalUri)) OutlinedButton({ vm.exportOriginal(m) }) { Text("Lưu bản gốc ra thư viện") }
                 if (m.lat != null) OutlinedButton({ openMap(ctx, m.lat, m.lng!!) }) { Text("Bản đồ") }
             }
             Section("Chất lượng") {

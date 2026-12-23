@@ -79,7 +79,6 @@ class MainViewModel @Inject constructor(
 
     /** Có ảnh gửi tới qua Chia sẻ: chuyển sang thư viện. */
     val openGallery = MutableStateFlow(false)
-    var leavingForCamera = false
     /** Ảnh đang chọn trong thư viện để lập báo cáo / ghép. */
     val selection = MutableStateFlow<Set<Long>>(emptySet())
 
@@ -98,39 +97,11 @@ class MainViewModel @Inject constructor(
     fun ingestShot(source: Source, file: File, shot: Pair<Long, GeoFix?>, cfg: WatermarkConfig? = null) =
         work { pipeline.ingest(source, file = file, shot = shot, cfgOverride = cfg) }
 
-    fun ingestUris(source: Source, uris: List<Uri>, reference: Boolean = false) = work("Đang nhận ${uris.size} ảnh…") {
+    fun ingestUris(source: Source, uris: List<Uri>) = work("Đang nhận ${uris.size} ảnh…") {
         var ok = 0
         var last: String? = null
-        for (u in uris) runCatching { pipeline.ingest(source, uri = u, reference = reference) }.onSuccess { ok++ }.onFailure { last = it.message }
+        for (u in uris) runCatching { pipeline.ingest(source, uri = u) }.onSuccess { ok++ }.onFailure { last = it.message }
         say(if (last == null) "Đã nhận $ok ảnh" else "Đã nhận $ok/${uris.size} ảnh. Lỗi: $last")
-    }
-
-    private var honorPolling = false
-
-    /** Sau khi quay về từ camera HONOR: chờ máy ghi xong ảnh 200MP rồi tự nhận. */
-    fun collectHonorSession() {
-        if (honorPolling) return
-        honorPolling = true
-        viewModelScope.launch {
-            try {
-                val s = settingsRepo.current()
-                if (s.honorSessionStart == 0L) return@launch
-                var got = 0
-                var idle = 0
-                // Chưa thấy ảnh nào thì chờ tới 1 phút, đã nhận được thì chờ thêm 20 giây xem còn ảnh nữa không
-                while (idle++ < if (got == 0) 30 else 10) {
-                    val known = dao.knownOriginals().toSet()
-                    val fresh = withContext(Dispatchers.IO) { storage.newCameraPhotos(s.honorSessionStart) }.filter { it.toString() !in known }
-                    if (fresh.isNotEmpty()) {
-                        got += fresh.size; idle = 0
-                        ingestUris(Source.HONOR_GALLERY, fresh, reference = true).join()
-                    }
-                    delay(2000)
-                }
-                if (got == 0) say("Không thấy ảnh mới từ camera HONOR. Kiểm tra quyền truy cập Ảnh (chọn “Cho phép tất cả”).")
-                settingsRepo.update { if (it.honorSessionStart == s.honorSessionStart) it.copy(honorSessionStart = 0) else it }
-            } finally { honorPolling = false }
-        }
     }
 
     fun previewValues(s: AppSettings, project: Project?, fix: GeoFix?, heading: Float?, now: Long): WatermarkValues {
@@ -152,7 +123,7 @@ class MainViewModel @Inject constructor(
         val values = Values.resolve(CaptureFacts(startedAt, TimeSource.DEVICE, f, null, code, seq), s.profile, s.job, project)
         val name = "${Values.fmt("yyyyMMdd_HHmmss", startedAt)}_VIDEO_%03d".format(seq)
         val info = VideoStamper(context).info(file)
-        val uri = storage.save(Folder.VIDEO, "$name.mp4", "video/mp4", file)
+        val uri = if (s.stampPhotos && !s.showOriginals) storage.saveHidden("$name.mp4", file) else storage.save(Folder.VIDEO, "$name.mp4", "video/mp4", file)
         val sha = Storage.sha256(file.inputStream())
         val id = dao.insert(MediaItem(
             uuid = UUID.randomUUID().toString(), code = code, seq = seq, video = true, source = Source.VIDEO.name, name = name, originalUri = uri.toString(),
@@ -195,6 +166,7 @@ class MainViewModel @Inject constructor(
                 shaWatermark = Storage.sha256(dst.inputStream()), stampMillis = System.currentTimeMillis() - t, stampMethod = "Mã hóa lại video cùng bitrate nguồn (H.264)")) }
         } catch (e: Throwable) {
             dao.get(id)?.let { dao.update(it.copy(state = StampState.FAILED, error = "Không tạo được bản watermark: ${e.message}")) }
+            say("Chưa tạo được video có watermark. Video gốc vẫn còn trong Thư viện của VTP.")
         } finally { src.delete(); dst.delete() }
     }
 
@@ -219,14 +191,28 @@ class MainViewModel @Inject constructor(
     // --- Thư viện ---
     fun toggleFavorite(m: MediaItem) { viewModelScope.launch { dao.get(m.id)?.let { dao.update(it.copy(favorite = !it.favorite)) } } }
 
-    fun delete(items: List<MediaItem>, alsoOriginal: Boolean) = work {
+    fun delete(items: List<MediaItem>, keepOriginal: Boolean) = work {
         for (m in items) {
+            // Đưa ảnh gốc ra thư viện máy trước, xong mới xóa; lỗi ở đây thì mục này còn nguyên
+            if (keepOriginal && storage.isHidden(m.originalUri)) publish(m)
             m.watermarkUri?.let(storage::delete)
-            // Không bao giờ xóa ảnh trong DCIM của camera HONOR
-            if (alsoOriginal && m.ownsOriginal) storage.delete(m.originalUri)
+            if (m.ownsOriginal && (!keepOriginal || storage.isHidden(m.originalUri))) storage.delete(m.originalUri)
             dao.delete(m)
         }
-        say("Đã xóa ${items.size} mục" + if (items.any { !it.ownsOriginal } || !alsoOriginal) " (ảnh gốc vẫn còn trong máy)" else "")
+        say("Đã xóa ${items.size} mục" + if (keepOriginal) ", ảnh gốc nằm trong thư viện máy" else "")
+    }
+
+    private suspend fun publish(m: MediaItem) = withContext(Dispatchers.IO) {
+        val u = Uri.parse(m.originalUri)
+        val f = storage.toTemp(u)
+        try { storage.save(if (m.video) Folder.VIDEO else Folder.ORIGINAL, storage.displayName(u) ?: m.name, if (m.video) "video/mp4" else storage.mime(u), f) } finally { f.delete() }
+    }
+
+    fun exportOriginal(m: MediaItem) = work { publish(m); say("Đã lưu bản gốc vào thư viện máy") }
+
+    fun setShowOriginals(v: Boolean) = work {
+        settingsRepo.update { it.copy(showOriginals = v) }
+        if (!v) pipeline.hideOriginals()
     }
 
     data class Check(val label: String, val ok: Boolean?)
@@ -272,8 +258,13 @@ class MainViewModel @Inject constructor(
         val u = Uri.parse(if (original) m.originalUri else m.watermarkUri ?: m.originalUri)
         // loadThumbnail dùng bộ đệm của hệ thống, nhanh hơn nhiều so với giải mã ảnh 200MP
         runCatching { context.contentResolver.loadThumbnail(u, android.util.Size(side, side), null) }.getOrNull()
-            ?: if (m.video) null else engine.preview({ storage.open(u) }, side)
+            ?: if (m.video) videoFrame(u, side) else engine.preview({ storage.open(u) }, side)
     }
+
+    private fun videoFrame(u: Uri, side: Int): Bitmap? = runCatching {
+        val r = android.media.MediaMetadataRetriever()
+        try { r.setDataSource(context, u); r.getScaledFrameAtTime(0, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, side, side) } finally { r.release() }
+    }.getOrNull()
 
     suspend fun bitmap(m: MediaItem, side: Int, original: Boolean): Bitmap? = withContext(Dispatchers.IO) {
         engine.preview({ storage.open(Uri.parse(if (original) m.originalUri else m.watermarkUri ?: m.originalUri)) }, side)

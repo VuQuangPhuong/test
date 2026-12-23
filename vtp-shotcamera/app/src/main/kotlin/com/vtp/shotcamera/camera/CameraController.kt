@@ -5,15 +5,11 @@ package com.vtp.shotcamera.camera
 import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
-import android.hardware.camera2.CameraMetadata
-import android.hardware.camera2.CaptureRequest
 import android.location.Location
 import android.media.MediaActionSound
 import android.util.Range
 import android.util.Size
-import androidx.camera.camera2.interop.Camera2CameraControl
 import androidx.camera.camera2.interop.Camera2CameraInfo
-import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
@@ -49,27 +45,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.max
 
-data class LensInfo(val id: String, val front: Boolean, val label: String, val eqFocal: Float?, val maxJpeg: Size?)
-
-/** Thông số chỉnh tay; null = để máy tự động. */
-data class ProParams(
-    val iso: Int? = null,
-    val shutterNs: Long? = null,
-    /** 0 = vô cực, 1 = gần nhất. */
-    val focus: Float? = null,
-    val wb: Int = CameraMetadata.CONTROL_AWB_MODE_AUTO,
-    val ev: Int = 0,
-    val lock: Boolean = false,
-)
-
-data class ProLimits(
-    val iso: Range<Int>? = null,
-    val shutterNs: Range<Long>? = null,
-    val minFocus: Float = 0f,
-    val wb: List<Int> = emptyList(),
-    val ev: Range<Int> = Range(0, 0),
-    val evStep: Float = 0f,
-)
+data class LensInfo(val id: String, val front: Boolean, val label: String, val eqFocal: Float?)
 
 enum class Enhance(val label: String, val mode: Int) {
     NONE("Tắt", ExtensionMode.NONE), AUTO("Tự động", ExtensionMode.AUTO), HDR("HDR", ExtensionMode.HDR), NIGHT("Đêm", ExtensionMode.NIGHT)
@@ -94,7 +70,6 @@ data class BoundInfo(
     val hasFlash: Boolean,
     val ultraHdrAvailable: Boolean,
     val enhanceModes: List<Enhance>,
-    val limits: ProLimits,
     val qualities: List<Quality>,
     val quality: Quality?,
     val fps: List<Int>,
@@ -111,7 +86,6 @@ class CameraController(private val context: Context) {
     private var videoCapture: VideoCapture<Recorder>? = null
     private var recording: Recording? = null
     private val sound by lazy { MediaActionSound().apply { load(MediaActionSound.SHUTTER_CLICK) } }
-    private var limits = ProLimits()
 
     var lenses: List<LensInfo> = emptyList()
         private set
@@ -195,11 +169,10 @@ class CameraController(private val context: Context) {
                 tryBind(photo(false).also { imageCapture = it })
             }
         }
-        limits = readLimits(info)
         val z = camera!!.cameraInfo.zoomState.value
         return BoundInfo(
             lens, imageCapture?.resolutionInfo?.resolution, z?.minZoomRatio ?: 1f, z?.maxZoomRatio ?: 1f,
-            camera!!.cameraInfo.hasFlashUnit(), uhdr, modes, limits, qualities, chosen, fpsList, note,
+            camera!!.cameraInfo.hasFlashUnit(), uhdr, modes, qualities, chosen, fpsList, note,
         )
     }
 
@@ -211,41 +184,8 @@ class CameraController(private val context: Context) {
         val f = c.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull()
         val s = c.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
         val eq = if (f != null && s != null) equivalentFocal(f, s.width, s.height) else null
-        LensInfo(c.cameraId, front, lensName(front, eq), eq, CameraDiagnostic.maxJpeg(c.getCameraCharacteristic(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)))
+        LensInfo(c.cameraId, front, lensName(front, eq), eq)
     }.getOrNull()
-
-    private fun readLimits(i: CameraInfo): ProLimits {
-        val c = Camera2CameraInfo.from(i)
-        val manual = c.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
-            ?.contains(CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) == true
-        return ProLimits(
-            if (manual) c.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE) else null,
-            if (manual) c.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE) else null,
-            c.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f,
-            c.getCameraCharacteristic(CameraCharacteristics.CONTROL_AWB_AVAILABLE_MODES)?.toList().orEmpty(),
-            i.exposureState.exposureCompensationRange, i.exposureState.exposureCompensationStep.toFloat(),
-        )
-    }
-
-    fun applyPro(p: ProParams) {
-        val cam = camera ?: return
-        val b = CaptureRequestOptions.Builder()
-        val manualExposure = limits.iso != null && (p.iso != null || p.shutterNs != null)
-        if (manualExposure) {
-            b.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
-            b.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, limits.iso!!.clamp(p.iso ?: 200))
-            b.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, limits.shutterNs!!.clamp(p.shutterNs ?: 10_000_000L))
-        } else if (p.lock) {
-            b.setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, true)
-        }
-        if (p.focus != null && limits.minFocus > 0) {
-            b.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_OFF)
-            b.setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, p.focus * p.focus * limits.minFocus)
-        }
-        if (p.wb != CameraMetadata.CONTROL_AWB_MODE_AUTO) b.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, p.wb)
-        Camera2CameraControl.from(cam.cameraControl).setCaptureRequestOptions(b.build())
-        if (!manualExposure) cam.cameraControl.setExposureCompensationIndex(limits.ev.clamp(p.ev))
-    }
 
     fun zoom(r: Float) {
         val z = camera?.cameraInfo?.zoomState?.value ?: return

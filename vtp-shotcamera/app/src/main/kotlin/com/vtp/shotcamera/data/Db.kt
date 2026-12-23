@@ -24,13 +24,14 @@ object StampState {
 
 /** Nguồn ảnh – luôn hiển thị nguyên văn cho người dùng để không nhầm ảnh nhập với ảnh chụp trực tiếp. */
 enum class Source(val label: String) {
-    CAMERAX("Chụp trực tiếp (CameraX)"),
+    CAMERAX("Chụp trực tiếp"),
+    // Ba nguồn dưới không còn tạo mới, giữ lại để đọc ảnh chụp bằng bản 1.0
     CAMERA2("Chụp trực tiếp (Camera2 độ phân giải tối đa)"),
     HONOR("Nhận trực tiếp từ camera mặc định"),
     HONOR_GALLERY("Lấy từ thư mục camera sau khi mở camera mặc định"),
     SHARED("Nhận qua Chia sẻ"),
     IMPORTED("Nhập từ thư viện"),
-    VIDEO("Quay trực tiếp (CameraX)"),
+    VIDEO("Quay trực tiếp"),
 }
 
 enum class TimeSource(val label: String) {
@@ -53,7 +54,7 @@ data class MediaItem(
     val source: String,
     val name: String,
     val originalUri: String,
-    /** false khi ảnh gốc là file của camera HONOR trong DCIM, ứng dụng chỉ tham chiếu. */
+    /** false: ảnh gốc là file trong DCIM mà bản 1.0 chỉ tham chiếu; không bao giờ được xóa. */
     val ownsOriginal: Boolean = true,
     val watermarkUri: String? = null,
     val state: String,
@@ -134,9 +135,6 @@ interface VtpDao {
 
     @Query("SELECT COUNT(*) FROM media WHERE state = 'PENDING'")
     fun pendingCount(): Flow<Int>
-
-    @Query("SELECT originalUri FROM media")
-    suspend fun knownOriginals(): List<String>
 
     @Query("UPDATE media SET state = 'FAILED', error = 'Bị ngắt khi đang tạo video có watermark' WHERE state = 'PENDING' AND video = 1")
     suspend fun failInterruptedVideos()

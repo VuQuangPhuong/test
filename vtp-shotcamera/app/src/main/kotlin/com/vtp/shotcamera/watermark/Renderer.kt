@@ -173,13 +173,11 @@ class WatermarkRenderer @Inject constructor(@param:ApplicationContext private va
         fun fieldLines(size: Float) {
             for (f in cfg.fields) {
                 if (!f.on) continue
-                val value = if (f.key == FieldKey.CUSTOM) f.value else v.fields[f.key].orEmpty()
-                if (value.isBlank()) continue
-                val label = f.label.ifBlank { f.key.label }
+                val line = f.content(v) ?: continue
                 val b = SpannableStringBuilder()
-                if (f.showLabel && label.isNotBlank()) b.append(label).append(": ")
+                if (line.prefix.isNotBlank()) b.append(line.prefix).append(": ")
                 val from = b.length
-                b.append(value)
+                b.append(line.text)
                 if (f.highlight) b.setSpan(ForegroundColorSpan(cfg.highlightColor.toInt()), from, b.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 text(b, paint(size, cfg.textColor), 5f)
             }

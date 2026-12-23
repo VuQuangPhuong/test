@@ -30,7 +30,7 @@ enum class FieldKey(val label: String, val group: String) {
     TIMEZONE("Múi giờ", "Khác"),
     SEQ("Số thứ tự", "Khác"),
     CODE("Mã ảnh", "Khác"),
-    CUSTOM("Tùy chỉnh", "Khác"),
+    CUSTOM("Dòng tự gõ", "Khác"),
 }
 
 @Serializable
@@ -41,10 +41,29 @@ data class FieldItem(
     val highlight: Boolean = false,
     /** Nhãn thay thế; với trường CUSTOM đây là tên trường. */
     val label: String = "",
-    /** Chỉ dùng cho CUSTOM. */
+    /** Chữ cố định do người dùng gõ, thay cho dữ liệu tự động; bị bỏ qua với dòng GPS, thời gian, mã ảnh. */
     val value: String = "",
     val uid: Int = 0,
 )
+
+/** Người dùng được tự gõ nội dung. Dòng lấy từ GPS, đồng hồ, bộ đếm thì không, để watermark luôn đúng sự thật. */
+val FieldKey.editable get() = this == FieldKey.CUSTOM || (group != "Vị trí" && group != "Khác")
+
+data class FieldText(val prefix: String, val text: String)
+
+/**
+ * Nội dung thật sự sẽ in của một dòng, null nếu không có gì để in. Bộ vẽ và màn hình thiết kế cùng dùng hàm này
+ * nên xem trước luôn giống ảnh chụp. Dòng chỉ có nhãn do người dùng gõ thì in chính nhãn đó.
+ */
+fun FieldItem.content(v: WatermarkValues): FieldText? {
+    val auto = v.fields[key].orEmpty()
+    val body = if (key.editable) value.ifBlank { auto } else auto
+    return when {
+        body.isNotBlank() -> FieldText(if (showLabel) label.ifBlank { if (key == FieldKey.CUSTOM) "" else key.label } else "", body)
+        key.editable && label.isNotBlank() -> FieldText("", label)
+        else -> null
+    }
+}
 
 enum class Layout(val label: String) {
     CLOCK("Giờ lớn"), CARD("Thẻ có tiêu đề"), LINE("Một dòng"), BADGE("Nhãn chấm công"),

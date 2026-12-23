@@ -32,6 +32,7 @@ import com.vtp.shotcamera.data.MediaItem
 import com.vtp.shotcamera.data.Project
 import com.vtp.shotcamera.imaging.Values
 import com.vtp.shotcamera.location.GeoFix
+import com.vtp.shotcamera.watermark.FieldItem
 import com.vtp.shotcamera.watermark.FieldKey
 import com.vtp.shotcamera.watermark.WatermarkConfig
 import com.vtp.shotcamera.watermark.WatermarkValues
@@ -57,16 +58,20 @@ fun sampleValues(real: WatermarkValues): WatermarkValues {
 
 @Composable
 fun TemplateSheet(vm: MainViewModel, s: AppSettings, close: () -> Unit, edit: () -> Unit) {
-    val values = remember { sampleValues(vm.previewValues(s, vm.projects.value.firstOrNull { it.id == s.job.projectId }, vm.location.fix.value, null, System.currentTimeMillis())) }
+    val real = remember { vm.previewValues(s, vm.projects.value.firstOrNull { it.id == s.job.projectId }, vm.location.fix.value, null, System.currentTimeMillis()) }
     Column(Modifier.fillMaxHeight(0.86f).padding(horizontal = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Mẫu watermark", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             Button(edit) { Text("Chỉnh mẫu, logo") }
         }
-        ToggleRow("Đóng dấu lên bản sao", s.stampPhotos, "Tắt thì chỉ lưu ảnh gốc") { v -> vm.edit { it.copy(stampPhotos = v) } }
+        Text("Hình minh họa dùng chữ mẫu cho dòng đang trống. Ảnh chụp chỉ in dòng có nội dung.", color = Silver, style = MaterialTheme.typography.bodySmall)
+        ToggleRow("Đóng dấu lên ảnh", s.stampPhotos, "Tắt thì chỉ lưu ảnh gốc") { v -> vm.edit { it.copy(stampPhotos = v) } }
         LazyVerticalGrid(GridCells.Fixed(2), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
             items(s.templates, key = { it.id }) { t ->
                 val on = t.id == s.active.id
+                // Dòng người dùng đã tự đặt chữ thì minh họa đúng như sẽ in, không chèn chữ mẫu
+                val own = t.fields.filter { it.label.isNotBlank() || it.value.isNotBlank() }.map { it.key }.toSet()
+                val values = remember(t, real) { sampleValues(real).let { d -> d.copy(fields = d.fields.filterKeys { it !in own } + real.fields) } }
                 TemplateCard(vm, t, values, on) { vm.edit { if (it.personalMode) it.copy(personalTemplate = t.id) else it.copy(activeTemplate = t.id) }; close() }
             }
         }
@@ -122,6 +127,21 @@ fun JobSheet(vm: MainViewModel, s: AppSettings, projects: List<Project>, close: 
             }
             Field("Ghi chú", j.note, single = false) { j = j.copy(note = it) }
             Field("Người chụp", name) { name = it }
+        }
+        // Nhập mà mẫu không có dòng tương ứng thì chữ sẽ không lên ảnh: nói rõ và cho thêm ngay
+        val shown = s.active.fields.filter { it.on }.map { it.key }.toSet()
+        val missing = (if (personal) listOf(FieldKey.NOTE to j.note) else listOf(
+            FieldKey.WORK_ITEM to j.workItem, FieldKey.TASK to j.task, FieldKey.AREA to j.area, FieldKey.DEVICE to j.device,
+            FieldKey.UNIT_NAME to j.unitName, FieldKey.QUANTITY to j.quantity, FieldKey.STATUS to j.status, FieldKey.NOTE to j.note,
+        )).filter { (k, t) -> t.isNotBlank() && k !in shown && "{${k.name}}" !in s.active.heading + s.active.subheading }.map { it.first }
+        if (missing.isNotEmpty()) Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            Text("Mẫu “${s.active.name}” chưa có dòng: ${missing.joinToString { it.label }}. Các nội dung này sẽ không in lên ảnh.", color = Yellow, style = MaterialTheme.typography.bodySmall)
+            TextButton({
+                val id = s.active.id
+                vm.edit { st -> st.copy(templates = st.templates.map { t ->
+                    if (t.id != id) t else t.copy(fields = t.fields.map { if (it.key in missing) it.copy(on = true) else it } + missing.filter { k -> t.fields.none { it.key == k } }.map { FieldItem(it) })
+                }) }
+            }) { Text("Thêm các dòng này vào mẫu") }
         }
         Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(10.dp)) {
             OutlinedButton({ j = JobInfo(projectId = j.projectId) }, Modifier.weight(1f)) { Text("Xóa nội dung") }

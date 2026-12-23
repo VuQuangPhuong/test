@@ -44,7 +44,7 @@ import javax.inject.Singleton
 import kotlin.math.abs
 
 /**
- * MỘT LẦN CHỤP – HAI FILE.
+ * Một lần chụp cho một ảnh watermark trong thư viện máy và một ảnh gốc cất trong ứng dụng.
  * [ingest] lưu ảnh gốc ngay (chép nguyên byte) rồi xếp hàng đóng dấu; [stampNext] chạy trong WorkManager
  * nên ứng dụng bị hệ thống tắt giữa chừng thì lần sau vẫn làm tiếp.
  */
@@ -75,13 +75,11 @@ class Pipeline @Inject constructor(
 
     /**
      * @param file ảnh gốc đã nằm trong bộ nhớ đệm (sẽ bị xóa sau khi chép), hoặc null nếu dùng [uri].
-     * @param reference true: giữ file ở nguyên chỗ (DCIM), chỉ tham chiếu để khỏi nhân đôi ảnh 200MP.
      */
     suspend fun ingest(
         source: Source,
         file: File? = null,
         uri: Uri? = null,
-        reference: Boolean = false,
         shot: Pair<Long, GeoFix?>? = null,
         cfgOverride: WatermarkConfig? = null,
     ): Long = withContext(Dispatchers.IO) {
@@ -94,25 +92,17 @@ class Pipeline @Inject constructor(
             val exif = ExifFacts.read(tmp)
             val exifFix = exif?.takeIf { it.lat != null }?.let { GeoFix(it.lat!!, it.lng!!, null, it.altitude, it.takenAt ?: 0, fromExif = true) }
             val direct = shot != null
-            // Ảnh từ camera HONOR: giờ và GPS trong EXIF là của đúng lúc bấm máy, ưu tiên hơn lúc quay lại ứng dụng
-            val useExif = !direct || (source == Source.HONOR && exif?.takenAt != null)
-            val takenAt = if (useExif) exif?.takenAt else shot!!.first
+            val takenAt = if (direct) shot.first else exif?.takenAt
             val timeSource = when {
-                !useExif -> clockCheck()
+                direct -> clockCheck()
                 takenAt != null -> TimeSource.EXIF
                 else -> TimeSource.MISSING
             }
             // Ảnh nhập chỉ dùng GPS của chính nó, không bao giờ lấy vị trí hiện tại
-            var fix = when {
-                source == Source.HONOR -> exifFix ?: shot?.second
-                direct -> shot.second ?: exifFix
-                // Vừa chụp trong phiên HIGH-RES: chấp nhận GPS máy nếu đo trong vòng 2 phút quanh lúc chụp
-                source == Source.HONOR_GALLERY -> exifFix ?: location.fix.value?.takeIf { s.gps && takenAt != null && abs(it.time - takenAt) < 120_000 }
-                else -> exifFix
-            }
+            var fix = if (direct) shot.second ?: exifFix else exifFix
             if (s.personalMode) fix = null
             if (fix != null && fix.address == null) fix = fix.copy(address = location.address(fix.lat, fix.lng))
-            val heading = if (direct && source != Source.HONOR) orientation.heading.value else exif?.heading
+            val heading = if (direct) orientation.heading.value else exif?.heading
             val project = if (s.personalMode) null else dao.project(s.job.projectId)
             val job = if (s.personalMode) com.vtp.shotcamera.data.JobInfo(note = s.job.note) else s.job
             val profile = if (s.personalMode) com.vtp.shotcamera.data.Profile(name = s.profile.name) else s.profile
@@ -131,12 +121,14 @@ class Pipeline @Inject constructor(
                 val sha = Storage.sha256(tmp.inputStream())
                 val stamp = s.stampPhotos || cfgOverride != null
                 val mime = if (uri != null) storage.mime(uri) else "image/jpeg"
-                val orig = if (reference) uri!! else storage.save(Folder.ORIGINAL, "$base.${extOf(mime)}", mime, tmp)
+                val file1 = "$base.${extOf(mime)}"
+                // Không đóng dấu thì ảnh gốc là ảnh duy nhất, phải hiện trong thư viện máy
+                val orig = if (stamp && !s.showOriginals) storage.saveHidden(file1, tmp) else storage.save(Folder.ORIGINAL, file1, mime, tmp)
                 saved = true
                 val id = dao.insert(
                     MediaItem(
                         uuid = UUID.randomUUID().toString(), code = code, seq = seq, source = source.name, name = base,
-                        originalUri = orig.toString(), ownsOriginal = !reference,
+                        originalUri = orig.toString(),
                         state = if (stamp) StampState.PENDING else StampState.NONE,
                         createdAt = now, takenAt = takenAt, timeSource = timeSource.name,
                         lat = fix?.lat, lng = fix?.lng, accuracy = fix?.accuracy, altitude = fix?.altitude, heading = heading,
@@ -169,6 +161,30 @@ class Pipeline @Inject constructor(
     fun enqueue() {
         cancelled = false
         WorkManager.getInstance(context).enqueueUniqueWork("stamp", ExistingWorkPolicy.APPEND_OR_REPLACE, OneTimeWorkRequestBuilder<StampWorker>().build())
+    }
+
+    /**
+     * Chuyển ảnh gốc của các mục đã có bản watermark từ thư viện máy vào vùng ẩn (dọn ảnh trùng của bản 1.0).
+     * Chỉ xóa bản cũ sau khi bản chép đã khớp SHA-256.
+     */
+    suspend fun hideOriginals() = withContext(Dispatchers.IO) {
+        for (m in dao.allMedia()) {
+            if (m.state != StampState.DONE || !m.ownsOriginal || storage.isHidden(m.originalUri)) continue
+            if (m.watermarkUri?.let(storage::exists) != true) continue
+            runCatching {
+                if (storage.freeBytes() < m.sizeOriginal * 3 + 100_000_000) return@withContext
+                val old = Uri.parse(m.originalUri)
+                val tmp = storage.toTemp(old, if (m.video) "mp4" else "jpg")
+                try {
+                    if (Storage.sha256(tmp.inputStream()) != m.shaOriginal) return@runCatching
+                    val new = storage.saveHidden(storage.displayName(old) ?: "${m.name}.${if (m.video) "mp4" else "jpg"}", tmp).toString()
+                    val cur = dao.get(m.id)
+                    if (Storage.sha256(storage.open(Uri.parse(new))) != m.shaOriginal || cur == null || cur.state != StampState.DONE) { storage.delete(new); return@runCatching }
+                    dao.update(cur.copy(originalUri = new))
+                    storage.delete(m.originalUri)
+                } finally { tmp.delete() }
+            }
+        }
     }
 
     suspend fun cancelAll() { cancelled = true; dao.cancelPending() }

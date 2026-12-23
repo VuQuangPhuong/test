@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import androidx.core.content.FileProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.InputStream
@@ -55,6 +56,25 @@ class Storage @Inject constructor(@param:ApplicationContext val context: Context
         file.inputStream().use { it.copyTo(o, 1 shl 17) }
     }
 
+    private val authority get() = "${context.packageName}.files"
+    private val hiddenDir get() = File(context.getExternalFilesDir(null) ?: context.filesDir, "Original").apply { mkdirs() }
+
+    /** Ảnh gốc cất trong vùng riêng của ứng dụng: thư viện máy không quét tới nên không hiện thành ảnh thứ hai. */
+    fun saveHidden(name: String, file: File): Uri {
+        var out = File(hiddenDir, name)
+        var n = 2
+        while (out.exists()) out = File(hiddenDir, "${name.substringBeforeLast('.')}_${n++}.${name.substringAfterLast('.')}")
+        try {
+            file.inputStream().use { i -> out.outputStream().use { o -> i.copyTo(o, 1 shl 17); o.fd.sync() } }
+        } catch (e: Throwable) { out.delete(); throw e }
+        return FileProvider.getUriForFile(context, authority, out)
+    }
+
+    fun isHidden(uri: String) = Uri.parse(uri).authority == authority
+
+    /** Số file và dung lượng ảnh gốc đang cất ẩn. */
+    fun hiddenUsage(): Pair<Int, Long> = hiddenDir.listFiles().orEmpty().let { l -> l.size to l.sumOf { it.length() } }
+
     /** Mở byte gốc; với ảnh MediaStore yêu cầu bản không bị Android xóa GPS khỏi EXIF nếu có quyền. */
     fun open(uri: Uri): InputStream {
         if (uri.authority == MediaStore.AUTHORITY) {
@@ -92,29 +112,6 @@ class Storage @Inject constructor(@param:ApplicationContext val context: Context
     fun mime(uri: Uri): String = cr.getType(uri) ?: "image/jpeg"
 
     fun freeBytes(): Long = context.cacheDir.usableSpace
-
-    /** Ảnh mới xuất hiện trong DCIM kể từ [since], tức ảnh vừa chụp bằng camera của máy. */
-    fun newCameraPhotos(since: Long): List<Uri> {
-        val base = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val out = ArrayList<Uri>()
-        cr.query(
-            base, arrayOf(MediaStore.Images.Media._ID),
-            "${MediaStore.Images.Media.DATE_ADDED} >= ? AND ${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? AND ${MediaStore.Images.Media.DATE_MODIFIED} <= ?",
-            // Camera có thể ghi ảnh rồi xử lý và ghi lại; chỉ nhận khi file đã yên 3 giây
-            arrayOf((since / 1000 - 1).toString(), "DCIM/%", (System.currentTimeMillis() / 1000 - 3).toString()),
-            "${MediaStore.Images.Media._ID} ASC",
-        )?.use { c -> while (c.moveToNext()) out += Uri.withAppendedPath(base, c.getLong(0).toString()) }
-        return out
-    }
-
-    /** Vài ảnh mới nhất trong DCIM, để biết camera máy lưu ảnh dạng gì. */
-    fun latestCameraPhotos(n: Int): List<Uri> {
-        val base = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val out = ArrayList<Uri>()
-        cr.query(base, arrayOf(MediaStore.Images.Media._ID), "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?", arrayOf("DCIM/%"), "${MediaStore.Images.Media.DATE_ADDED} DESC")
-            ?.use { c -> while (out.size < n && c.moveToNext()) out += Uri.withAppendedPath(base, c.getLong(0).toString()) }
-        return out
-    }
 
     /**
      * Dọn file tạm sót lại từ lần chạy bị ngắt; bỏ qua file mới vì có thể đang được xử lý.

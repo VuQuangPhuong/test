@@ -1,12 +1,12 @@
-# VTP ShotCamera 1.0.1
+# VTP ShotCamera 1.1.0
 
 Ứng dụng Android chụp ảnh hiện trường có đóng dấu thời gian, vị trí, nội dung công việc. Không quảng cáo, không thu phí, không máy chủ.
 
-Nguyên tắc chính: **một lần chụp – hai file**.
+Nguyên tắc chính: **ảnh gốc luôn được giữ nguyên, thư viện máy chỉ có một ảnh**.
 
 | File | Thư mục | Cách tạo |
 |---|---|---|
-| Ảnh gốc | `Pictures/VTPShotCamera/Original` | Chép nguyên từng byte từ camera, không bao giờ mở ra nén lại |
+| Ảnh gốc | Vùng riêng của ứng dụng, thư viện máy không thấy (hoặc `Pictures/VTPShotCamera/Original` nếu bật trong Cài đặt) | Chép nguyên từng byte từ camera, không bao giờ mở ra nén lại |
 | Ảnh có watermark | `Pictures/VTPShotCamera/Watermark` | Cùng số pixel với ảnh gốc |
 
 ## Vì sao ảnh watermark không bị mờ
@@ -21,7 +21,7 @@ Giới hạn cần biết:
 
 ## Cài đặt trên điện thoại
 
-Tải APK: [VTP-ShotCamera-v1.0.1.apk](https://github.com/VuQuangPhuong/test/raw/claude/admiring-maxwell-1pybbx/vtp-shotcamera/release/VTP-ShotCamera-v1.0.1.apk)
+Tải APK: [VTP-ShotCamera-v1.1.0.apk](https://github.com/VuQuangPhuong/test/raw/claude/admiring-maxwell-1pybbx/vtp-shotcamera/release/VTP-ShotCamera-v1.1.0.apk)
 
 Xem [docs/CAI_DAT_HONOR.md](docs/CAI_DAT_HONOR.md).
 
@@ -34,7 +34,7 @@ Xem [docs/BUILD_WINDOWS.md](docs/BUILD_WINDOWS.md). Tóm tắt: Android Studio +
 ```
 jpegcore/   Đóng dấu JPEG theo dải trong miền hệ số nén, Kotlin thuần, không phụ thuộc Android
 app/
-  camera/     CameraX, Camera2 độ phân giải tối đa, chẩn đoán phần cứng, đóng dấu video
+  camera/     CameraX, đóng dấu video
   imaging/    Tiếp nhận ảnh, hàng đợi đóng dấu, EXIF, SHA-256, chữ ký Keystore
   watermark/  Mô hình mẫu, bộ vẽ, xóa nền logo
   location/   GPS, địa chỉ, la bàn, ô bản đồ

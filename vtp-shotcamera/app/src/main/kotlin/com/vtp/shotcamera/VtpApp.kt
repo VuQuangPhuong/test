@@ -44,6 +44,7 @@ class VtpApp : Application(), Configuration.Provider {
             dao.failInterruptedVideos()
             // Làm tiếp các ảnh chưa đóng dấu xong từ lần chạy trước
             if (dao.nextPending() != null) pipeline.enqueue()
+            if (!settings.current().showOriginals) pipeline.hideOriginals()
         }
     }
 

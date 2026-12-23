@@ -22,15 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vtp.shotcamera.BuildConfig
-import com.vtp.shotcamera.camera.CameraController
-import com.vtp.shotcamera.camera.BindSpec
-import com.vtp.shotcamera.camera.CameraDiagnostic
-import com.vtp.shotcamera.camera.CaptureTest
-import com.vtp.shotcamera.camera.DeviceReport
-import com.vtp.shotcamera.camera.Enhance
-import com.vtp.shotcamera.camera.GalleryPhoto
-import com.vtp.shotcamera.camera.MaxResCamera
-import com.vtp.shotcamera.camera.MaxResOption
 import com.vtp.shotcamera.data.Folder
 import com.vtp.shotcamera.data.Project
 import com.vtp.shotcamera.imaging.ExifFacts
@@ -169,11 +160,13 @@ fun SettingsScreen(vm: MainViewModel, go: (String) -> Unit) {
                 ToggleRow("Âm thanh màn trập", s.shutterSound) { v -> vm.edit { it.copy(shutterSound = v) } }
                 ToggleRow("Lưới 3×3", s.grid) { v -> vm.edit { it.copy(grid = v) } }
                 ToggleRow("Thước cân bằng", s.level) { v -> vm.edit { it.copy(level = v) } }
-                LinkRow("Kiểm tra phần cứng camera", "Xem máy cho ứng dụng ngoài dùng tới mức nào, chụp thử, xuất JSON") { go("diagnostic") }
             }
             Section("Lưu ảnh") {
-                Text("Ảnh gốc luôn được lưu nguyên vẹn. Bản watermark giữ đúng số pixel của ảnh gốc.", color = Silver, style = MaterialTheme.typography.bodySmall)
+                Text("Mỗi lần chụp, thư viện máy có một ảnh watermark đủ số pixel. Ảnh gốc cất riêng trong VTP để sửa lại watermark khi cần.", color = Silver, style = MaterialTheme.typography.bodySmall)
                 ToggleRow("Tạo bản có watermark", s.stampPhotos) { v -> vm.edit { it.copy(stampPhotos = v) } }
+                ToggleRow("Hiện cả ảnh gốc trong thư viện máy", s.showOriginals, "Bật thì mỗi lần chụp sẽ có hai ảnh, áp dụng cho ảnh chụp từ lúc bật") { v -> vm.setShowOriginals(v) }
+                val used by produceState(0 to 0L, s.showOriginals) { value = withContext(Dispatchers.IO) { vm.storage.hiddenUsage() } }
+                if (used.first > 0) Text("Đang cất ${used.first} ảnh gốc, ${"%.0f".format(used.second / 1e6)} MB. Nếu gỡ ứng dụng, chọn “Giữ dữ liệu ứng dụng” để không mất.", color = Silver, style = MaterialTheme.typography.bodySmall)
                 ToggleRow("Tạo thêm bản nhẹ 2048 px", s.lightCopy, "Để gửi tin nhắn khi mạng yếu") { v -> vm.edit { it.copy(lightCopy = v) } }
             }
             Section("Riêng tư") {
@@ -182,7 +175,7 @@ fun SettingsScreen(vm: MainViewModel, go: (String) -> Unit) {
                 Text("Ứng dụng không có quảng cáo, không theo dõi, không tải ảnh lên mạng.", color = Silver, style = MaterialTheme.typography.bodySmall)
             }
             Section("Sao lưu") {
-                LinkRow("Sao lưu ngay", "Cấu hình, mẫu, logo, dự án, danh sách ảnh. File ảnh nằm trong thư viện máy.") { vm.backupNow() }
+                LinkRow("Sao lưu ngay", "Cấu hình, mẫu, logo, dự án, danh sách ảnh. Không gồm file ảnh.") { vm.backupNow() }
                 LinkRow("Khôi phục từ file sao lưu", null) { restore.open(vm, arrayOf("application/zip", "application/octet-stream")) }
             }
             Section("Giới thiệu") {
@@ -205,124 +198,6 @@ private fun LinkRow(t: String, d: String?, click: () -> Unit) {
     }
 }
 
-// ===================== Kiểm tra phần cứng =====================
-@Composable
-fun DiagnosticScreen(vm: MainViewModel, back: () -> Unit) {
-    val ctx = LocalContext.current
-    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    val scope = rememberCoroutineScope()
-    var tests by remember { mutableStateOf(emptyList<CaptureTest>()) }
-    var running by remember { mutableStateOf<String?>(null) }
-    val pv = remember { androidx.camera.view.PreviewView(ctx) }
-    val report by produceState<Result<DeviceReport>?>(null, tests) {
-        value = withContext(Dispatchers.IO) { runCatching { CameraDiagnostic(ctx).report(tests, null, BuildConfig.VERSION_NAME, Values.dateTime(System.currentTimeMillis())) } }
-    }
-    fun facts(f: File) = ExifFacts.read(f) to f.inputStream().use { JpegInfo.read(it) }
-    suspend fun test(id: String, engine: String, requested: String, run: suspend (File) -> Unit) {
-        running = "Camera $id · $engine · $requested"
-        val f = vm.storage.temp("jpg")
-        val t = System.currentTimeMillis()
-        val r = try {
-            if (withTimeoutOrNull(45_000) { run(f); true } == null) error("Camera không phản hồi sau 45 giây")
-            val ms = System.currentTimeMillis() - t
-            val (e, j) = withContext(Dispatchers.IO) { facts(f) }
-            val i = j ?: error("File trả về không phải JPEG")
-            CaptureTest(id, engine, requested, "${i.width}x${i.height}", f.length(), ms, true, null,
-                e?.focal, e?.focal35, e?.aperture, e?.iso, e?.exposure, i.estimatedQuality, i.subsampling, i.hasGainMap)
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
-            CaptureTest(id, engine, requested, null, 0, System.currentTimeMillis() - t, false, e.message ?: e.javaClass.simpleName)
-        } finally { f.delete() }
-        tests = tests + r
-    }
-    suspend fun runAll() {
-        tests = emptyList()
-        val c = CameraController(ctx)
-        // Mỗi bài thử tự ghi lỗi của nó, bài này hỏng không làm dừng các bài sau
-        suspend fun shot(f: File, spec: BindSpec, zoom: Float = 1f) {
-            c.bind(owner, pv.surfaceProvider, spec)
-            if (zoom != 1f) c.zoom(zoom)
-            delay(1500)
-            c.takePhoto(f, null, false) { it.delete() }
-        }
-        try {
-            val first = c.bind(owner, pv.surfaceProvider, BindSpec())
-            val lenses = c.lenses
-            for (l in lenses) test(l.id, "CameraX", "cao nhất") { shot(it, BindSpec(lensId = l.id, front = l.front)) }
-            // Tiêu cự trong EXIF cho biết zoom có thật sự chuyển sang ống góc rộng/tele hay chỉ cắt ảnh từ ống chính
-            val main = first.lens
-            if (main != null) {
-                val zooms = (listOf(first.minZoom).filter { it < 0.95f } + listOf(2f, 3f, 6f)).filter { it <= first.maxZoom }
-                for (z in zooms) test(main.id, "CameraX zoom", "%.1f×".format(z)) { shot(it, BindSpec(lensId = main.id), z) }
-                if (first.ultraHdrAvailable) test(main.id, "CameraX Ultra HDR", "cao nhất") { shot(it, BindSpec(lensId = main.id, ultraHdr = true)) }
-                for (e in first.enhanceModes.filter { it != Enhance.NONE }) test(main.id, "CameraX ${e.label}", "cao nhất") { shot(it, BindSpec(lensId = main.id, enhance = e)) }
-            }
-            c.unbind(); delay(600)
-            for (l in lenses) l.maxJpeg?.let { m -> test(l.id, "Camera2", "$m") { f -> MaxResCamera(ctx).capture(MaxResOption(l.id, m, false), 0, f) } }
-            for (o in MaxResCamera.options(ctx).take(4) + MaxResCamera.options(ctx, front = true).take(1))
-                test(o.cameraId, if (o.maximumMode) "Camera2 pixel tối đa" else "Camera2 cỡ lớn", "${o.size}") { f -> MaxResCamera(ctx).capture(o, 0, f) }
-            for (o in MaxResCamera.physicalOptions(ctx).take(6)) test("${o.cameraId}/${o.physicalId}", "Camera2 ống kính ẩn", "${o.size}") { f -> MaxResCamera(ctx).capture(o, 0, f) }
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { vm.say("Không kiểm tra được: ${e.message}") } finally { c.unbind(); running = null }
-    }
-    /** null khi chưa có quyền Ảnh. */
-    fun galleryPhotos(): List<GalleryPhoto>? {
-        val p = if (android.os.Build.VERSION.SDK_INT >= 33) android.Manifest.permission.READ_MEDIA_IMAGES else android.Manifest.permission.READ_EXTERNAL_STORAGE
-        if (ctx.checkSelfPermission(p) != android.content.pm.PackageManager.PERMISSION_GRANTED) return null
-        return vm.storage.latestCameraPhotos(6).mapNotNull { u ->
-            runCatching {
-                val f = vm.storage.toTemp(u)
-                try {
-                    val (e, j) = facts(f)
-                    val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    if (j == null) android.graphics.BitmapFactory.decodeFile(f.path, o)
-                    GalleryPhoto(vm.storage.mime(u), j?.width ?: o.outWidth, j?.height ?: o.outHeight, f.length(), e?.make, e?.focal, e?.focal35, e?.iso, e?.exposure,
-                        j?.estimatedQuality, j?.subsampling, j?.progressive, j?.hasGainMap, j?.losslessStampable == true)
-                } finally { f.delete() }
-            }.getOrNull()
-        }
-    }
-    val view = androidx.compose.ui.platform.LocalView.current
-    DisposableEffect(running != null) { view.keepScreenOn = running != null; onDispose { view.keepScreenOn = false } }
-    Page("Phần cứng camera", back) { mod ->
-        Column(mod.fillMaxSize().verticalScroll(rememberScrollState())) {
-            // CameraX cần khung xem trước để đo sáng khi chụp thử
-            androidx.compose.ui.viewinterop.AndroidView({ pv }, Modifier.size(1.dp))
-            Section("Chụp thử") {
-                Text("Chụp bằng từng camera và từng cách, rồi đo file thật nhận được. Mất khoảng 1–3 phút. Đặt máy hướng vào cảnh đủ sáng, có chi tiết ở xa. File JSON không chứa ảnh, tên file hay vị trí.", color = Silver, style = MaterialTheme.typography.bodySmall)
-                Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                    Button({ running = "Đang chuẩn bị"; scope.launch { runAll() } }, enabled = running == null) { Text("Bắt đầu chụp thử") }
-                    OutlinedButton({
-                        scope.launch(Dispatchers.IO) {
-                            runCatching {
-                                val r = CameraDiagnostic(ctx).report(tests, galleryPhotos(), BuildConfig.VERSION_NAME, Values.dateTime(System.currentTimeMillis()))
-                                val u = vm.storage.save(Folder.REPORT, "VTP_Camera_Diagnostic.json", "application/json") { it.write(Json { prettyPrint = true; encodeDefaults = true }.encodeToString(DeviceReport.serializer(), r).toByteArray()) }
-                                withContext(Dispatchers.Main) { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)) }
-                            }.onFailure { vm.say("Không xuất được: ${it.message}") }
-                        }
-                    }, enabled = running == null && report?.isSuccess == true) { Text("Xuất JSON") }
-                }
-                running?.let { Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp); Text("  $it", color = Yellow, style = MaterialTheme.typography.bodySmall) } }
-                for (t in tests) Info("${t.engine} #${t.cameraId}", if (t.ok) "✓ ${t.actual} · ${"%.1f".format(t.bytes / 1e6)} MB · ${t.millis} ms" + (t.focalMm?.let { " · %.1f mm".format(it) } ?: "") else "✕ ${t.requested}: ${t.error}")
-            }
-            report?.onFailure { Text("Không đọc được thông tin camera: ${it.message}", Modifier.padding(16.dp), color = Danger) }
-            val r = report?.getOrNull()
-            if (r != null) {
-                Section("Thiết bị") {
-                    Info("Máy", "${r.manufacturer} ${r.model}"); Info("Android", "${r.android} (SDK ${r.sdk})"); Info("RAM", "${r.ramAvailableMb} / ${r.ramTotalMb} MB trống"); Info("Bộ nhớ trống", "${r.storageFreeMb / 1024} GB")
-                    r.referenceHardware.forEach { Info("Hãng công bố", it) }
-                }
-                for (c in r.declaredByApi) Section("Camera ${c.id} · ${c.role}" + (c.physicalOf?.let { " (vật lý của $it)" } ?: "")) {
-                    Info("Tiêu cự", c.equivalentFocalMm?.let { "≈ %.0f mm".format(it) } ?: "?"); Info("Khẩu độ", c.apertures.joinToString { "f/$it" }); Info("Mức hỗ trợ", c.hardwareLevel)
-                    Info("Cảm biến", c.pixelArray.orEmpty() + (c.pixelArrayMaximum?.let { " · tối đa $it" } ?: "")); Info("JPEG lớn nhất", c.jpegSizes.firstOrNull().orEmpty()); Info("JPEG cỡ lớn", c.jpegHighResolutionSizes.joinToString().ifEmpty { "không công bố" })
-                    Info("Pixel tối đa", c.jpegMaximumResolutionSizes.joinToString().ifEmpty { "không công bố" }); Info("Zoom", c.zoomRatio.orEmpty()); Info("Chống rung", listOfNotNull("OIS".takeIf { c.opticalStabilization }, "EIS".takeIf { c.videoStabilization }).joinToString().ifEmpty { "không công bố" })
-                    Info("RAW", if (c.raw) "có" else "không"); Info("Chỉnh tay", if (c.manualSensor) "có" else "không"); Info("HDR/Đêm hãng", c.vendorExtensions.joinToString().ifEmpty { "không mở" }); Info("Camera vật lý", c.physicalIds.joinToString())
-                }
-                if (r.notSupported.isNotEmpty()) Section("Không được hỗ trợ") { r.notSupported.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) } }
-                if (r.notTested.isNotEmpty()) Section("Chưa kiểm thử") { r.notTested.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) } }
-            }
-            Spacer(Modifier.height(24.dp))
-        }
-    }
-}
 
 /** Máy không có trình chọn file (hiếm gặp) thì báo cho người dùng, không để ứng dụng sập. */
 internal fun <I> androidx.activity.result.ActivityResultLauncher<I>.open(vm: MainViewModel, input: I) {

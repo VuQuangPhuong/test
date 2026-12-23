@@ -1,12 +1,14 @@
 package com.vtp.shotcamera
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -29,9 +31,16 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 class MainActivity : FragmentActivity() {
     private val vm: MainViewModel by viewModels()
     private var unlocked by mutableStateOf(false)
+    private val waiting = ArrayList<Uri>()
+    private val askPhotoGps = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (waiting.isNotEmpty()) vm.ingestUris(Source.SHARED, waiting.toList())
+        waiting.clear()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        // Trạng thái màn hình do phiên bản khác lưu có thể không còn đọc được: bỏ qua, mở lại từ đầu
+        val state = savedInstanceState?.takeIf { runCatching { it.getInt(VERSION) == BuildConfig.VERSION_CODE }.getOrDefault(false) }
+        super.onCreate(state)
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         if (savedInstanceState == null) receive(intent)
         setContent {
@@ -47,6 +56,11 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(VERSION, BuildConfig.VERSION_CODE)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         receive(intent)
@@ -59,8 +73,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
-        // Mở camera HONOR rồi quay lại thì không bắt mở khóa lần nữa
-        if (!vm.leavingForCamera) unlocked = false
+        unlocked = false
     }
 
     private fun receive(i: Intent) {
@@ -70,8 +83,10 @@ class MainActivity : FragmentActivity() {
             else -> emptyList()
         }
         if (uris.isNotEmpty()) {
-            vm.ingestUris(Source.SHARED, uris)
             vm.openGallery.value = true
+            // Không có quyền này Android xóa GPS khỏi ảnh trước khi đưa cho ứng dụng. Bị từ chối thì vẫn nhận ảnh.
+            if (checkSelfPermission(PHOTO_GPS) == PackageManager.PERMISSION_GRANTED) vm.ingestUris(Source.SHARED, uris)
+            else { waiting += uris; askPhotoGps.launch(PHOTO_GPS) }
         }
     }
 
@@ -95,6 +110,9 @@ class MainActivity : FragmentActivity() {
         else super.onKeyUp(code, e)
 
     companion object {
+        private const val VERSION = "vtp.version"
+        private const val PHOTO_GPS = android.Manifest.permission.ACCESS_MEDIA_LOCATION
+
         /** Phím âm lượng bấm khi đang ở màn hình camera. */
         val shutterKeys = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         @Volatile var shutterActive = false

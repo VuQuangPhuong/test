@@ -80,7 +80,6 @@ fun AppRoot(vm: MainViewModel) {
                 composable("projects") { Inset { ProjectsScreen(vm) } }
                 composable("report") { Inset { ReportScreen(vm) { tab("gallery") } } }
                 composable("settings") { Inset { SettingsScreen(vm) { nav.navigate(it) } } }
-                composable("diagnostic") { Inset(true) { DiagnosticScreen(vm) { nav.popBackStack() } } }
                 composable("collage") { Inset(true) { CollageScreen(vm) { nav.popBackStack() } } }
                 composable("detail/{id}", listOf(navArgument("id") { type = NavType.LongType })) {
                     DetailScreen(vm, it.arguments!!.getLong("id"), { r -> nav.navigate(r) }) { nav.popBackStack() }
