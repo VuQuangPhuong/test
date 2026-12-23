@@ -14,7 +14,7 @@ Quét tài liệu bằng điện thoại thành PDF, cho Android và iPhone. Ả
 
 ## Cài trên Android (7.0 trở lên)
 
-1. Chép `VTPScanner-1.0.0.apk` vào điện thoại và mở file.
+1. Trên điện thoại, tải [VTPScanner-1.0.0.apk](download/VTPScanner-1.0.0.apk) (bấm **Download raw file**) và mở file.
 2. Android hỏi về nguồn cài đặt: cho phép ứng dụng đang mở file (Files, Zalo, Chrome…) cài ứng dụng, rồi bấm **Cài đặt**. Nếu Play Protect cảnh báo ứng dụng lạ, đó là vì app không phát hành qua Google Play.
 
 ## Cài trên iPhone (iOS 15 trở lên)
