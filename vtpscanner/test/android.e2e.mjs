@@ -43,7 +43,7 @@ const steps = [
     await btn('Màu').click(); await btn('Ảnh gốc').click(); await wait(2500); shot('anh-goc')
     const spread = await p.evaluate(() => { const c = document.querySelector('.sheet-canvas canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let lo = 255, hi = 0; for (let i = 0; i < d.length; i += 4) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]) } return [c.width, c.height, lo, hi] })
     console.log('      trang', spread.join(' '))
-    await btn('Cắt').click(); await p.locator('.crop-box canvas').waitFor(); await idle(); await wait(500); shot('khung-cat')
+    await btn('Cắt').click(); await p.locator('.crop-box canvas').waitFor(); await idle(); await wait(3000); shot('khung-cat')
     await btn('Bỏ qua thay đổi').click(); await btn('Hoàn tác').click(); await wait(800); await btn('Màu').click(); await btn('Xong').click(); await p.locator('.pages:visible').waitFor(); await idle()
     assert.ok(spread[3] - spread[2] > 60, 'trang chụp ra trắng trơn')
   }],
@@ -74,6 +74,7 @@ const steps = [
   ['tắt hẳn rồi mở lại, dữ liệu còn', async () => {
     sh(`am force-stop ${PKG}`); await wait(1000); sh(`am start -W -n ${PKG}/.MainActivity`)
     p = await (await device.webView({ pkg: PKG }, { timeout: 60000 })).page(); await p.locator('.doc').first().waitFor({ timeout: 40000 })
+    await p.waitForFunction(() => { const i = document.querySelector('.stack img'); return i?.complete && i.naturalWidth > 100 }); await wait(4000); shot('mo-lai')
   }],
 ]
 let failed = 0
