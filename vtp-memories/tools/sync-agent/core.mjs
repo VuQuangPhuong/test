@@ -307,11 +307,11 @@ function suggestCover(photos) {
 	return photos.length ? photos.reduce((m, p) => s(p) > s(m) ? p : m) : void 0;
 }
 // src/core/writer.ts
-var cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
+var cap$1 = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
 var dot = (s) => s && !/[.!?…]$/.test(s.trim()) ? s.trim() + "." : s.trim();
 function writeFromTemplate(kind, tone, f, n = 0) {
 	const me = tone === "Góc nhìn của Ba" ? "Ba" : tone === "Góc nhìn của Mẹ" ? "Mẹ" : "Ba Mẹ";
-	const where = f.place ? ` ở ${f.place}` : "", note = dot(cap(f.note ?? ""));
+	const where = f.place ? ` ở ${f.place}` : "", note = dot(cap$1(f.note ?? ""));
 	const head = [f.dates, f.place].filter(Boolean).join(", ");
 	const pick = (a) => a[n % a.length];
 	const line = (x) => x.replace(/\s+/g, " ").trim();
@@ -330,7 +330,7 @@ function writeFromTemplate(kind, tone, f, n = 0) {
 			f.event,
 			f.age,
 			f.who
-		].filter((x) => !!x).map((x) => cap(x)).join("\n") || "Một ngày của nhà mình";
+		].filter((x) => !!x).map((x) => cap$1(x)).join("\n") || "Một ngày của nhà mình";
 		case "intro": return line([
 			pick({
 				"Ấm áp": ["Một ngày chẳng cần gì đặc biệt, ngoài việc cả nhà được ở bên nhau.", "Có những ngày trôi qua rất khẽ, đến lúc xem lại ảnh mới biết mình đã vui."],
@@ -344,7 +344,7 @@ function writeFromTemplate(kind, tone, f, n = 0) {
 				"Góc nhìn đáng yêu của em bé": ["Con chưa biết viết, nên con nhờ Ba Mẹ viết hộ.", "Đây là album của con. Người lớn chỉ được xem ké."]
 			}[tone]),
 			head && `${head}.`,
-			f.event && dot(cap(f.event)),
+			f.event && dot(cap$1(f.event)),
 			note
 		].filter(Boolean).join(" "));
 		case "outro": return line([note, pick({
@@ -381,7 +381,7 @@ function writeFromTemplate(kind, tone, f, n = 0) {
 		].filter(Boolean).join(" "));
 		default: return line([
 			head && `${head}.`,
-			f.event ? `${dot(cap(f.event))}` : `Cả nhà bên nhau${where}.`,
+			f.event ? `${dot(cap$1(f.event))}` : `Cả nhà bên nhau${where}.`,
 			f.who && `Có ${f.who}.`,
 			note
 		].filter(Boolean).join(" "));
@@ -389,15 +389,15 @@ function writeFromTemplate(kind, tone, f, n = 0) {
 }
 // node_modules/exifr/dist/full.esm.mjs
 var e = "undefined" != typeof self ? self : global;
-var t = "undefined" != typeof navigator;
-var i = t && "undefined" == typeof HTMLImageElement;
-var n = !("undefined" == typeof global || "undefined" == typeof process || !process.versions || !process.versions.node);
+var t$1 = "undefined" != typeof navigator;
+var i = t$1 && "undefined" == typeof HTMLImageElement;
+var n$1 = !("undefined" == typeof global || "undefined" == typeof process || !process.versions || !process.versions.node);
 var s = e.Buffer;
 var r = e.BigInt;
 var a = !!s;
 var o = (e) => e;
 function l(e, t = o) {
-	if (n) try {
+	if (n$1) try {
 		return "function" == typeof __require ? Promise.resolve(t(__require(e))) : import(
 			/* webpackIgnore: true */
 			e
@@ -458,7 +458,7 @@ function m(e) {
 		return e;
 	}(e).trim()) ? void 0 : e;
 }
-function S(e) {
+function S$1(e) {
 	let t = function(e) {
 		let t = 0;
 		return e.ifd0.enabled && (t += 1024), e.exif.enabled && (t += 2048), e.makerNote && (t += 2048), e.userComment && (t += 1024), e.gps.enabled && (t += 512), e.interop.enabled && (t += 100), e.ifd1.enabled && (t += 1024), t + 2048;
@@ -575,7 +575,7 @@ var I = class I {
 	}
 	ensureChunk() {}
 };
-function P(e, t) {
+function P$1(e, t) {
 	g(`${e} '${t}' was not loaded, try using full build of exifr.`);
 }
 var k = class extends Map {
@@ -583,22 +583,22 @@ var k = class extends Map {
 		super(), this.kind = e;
 	}
 	get(e, t) {
-		return this.has(e) || P(this.kind, e), t && (e in t || function(e, t) {
+		return this.has(e) || P$1(this.kind, e), t && (e in t || function(e, t) {
 			g(`Unknown ${e} '${t}'.`);
-		}(this.kind, e), t[e].enabled || P(this.kind, e)), super.get(e);
+		}(this.kind, e), t[e].enabled || P$1(this.kind, e)), super.get(e);
 	}
 	keyList() {
 		return Array.from(this.keys());
 	}
 };
 var w = new k("file parser");
-var T = new k("segment parser");
+var T$1 = new k("segment parser");
 var A = new k("file reader");
 function D(e, n) {
-	return "string" == typeof e ? O(e, n) : t && !i && e instanceof HTMLImageElement ? O(e.src, n) : e instanceof Uint8Array || e instanceof ArrayBuffer || e instanceof DataView ? new I(e) : t && e instanceof Blob ? x(e, n, "blob", R) : void g("Invalid input argument");
+	return "string" == typeof e ? O(e, n) : t$1 && !i && e instanceof HTMLImageElement ? O(e.src, n) : e instanceof Uint8Array || e instanceof ArrayBuffer || e instanceof DataView ? new I(e) : t$1 && e instanceof Blob ? x(e, n, "blob", R$1) : void g("Invalid input argument");
 }
 function O(e, i) {
-	return (s = e).startsWith("data:") || s.length > 1e4 ? v(e, i, "base64") : n && e.includes("://") ? x(e, i, "url", M) : n ? v(e, i, "fs") : t ? x(e, i, "url", M) : void g("Invalid input argument");
+	return (s = e).startsWith("data:") || s.length > 1e4 ? v(e, i, "base64") : n$1 && e.includes("://") ? x(e, i, "url", M) : n$1 ? v(e, i, "fs") : t$1 ? x(e, i, "url", M) : void g("Invalid input argument");
 	var s;
 }
 async function x(e, t, i, n) {
@@ -611,7 +611,7 @@ async function v(e, t, i) {
 	return await n.read(), n;
 }
 var M = (e) => h(e).then(((e) => e.arrayBuffer()));
-var R = (e) => new Promise(((t, i) => {
+var R$1 = (e) => new Promise(((t, i) => {
 	let n = new FileReader();
 	n.onloadend = () => t(n.result || /* @__PURE__ */ new ArrayBuffer()), n.onerror = i, n.readAsArrayBuffer(e);
 }));
@@ -637,7 +637,7 @@ function F(e, t, i) {
 var E = /* @__PURE__ */ new Map();
 var B = /* @__PURE__ */ new Map();
 var N = /* @__PURE__ */ new Map();
-var G = [
+var G$1 = [
 	"chunked",
 	"firstChunkSize",
 	"firstChunkSizeNode",
@@ -744,25 +744,25 @@ var q = class extends _ {
 		return void 0 !== t || (t = new this(e), J.set(e, t)), t;
 	}
 	constructor(e) {
-		super(), !0 === e ? this.setupFromTrue() : void 0 === e ? this.setupFromUndefined() : Array.isArray(e) ? this.setupFromArray(e) : "object" == typeof e ? this.setupFromObject(e) : g(`Invalid options argument ${e}`), void 0 === this.firstChunkSize && (this.firstChunkSize = t ? this.firstChunkSizeBrowser : this.firstChunkSizeNode), this.mergeOutput && (this.ifd1.enabled = !1), this.filterNestedSegmentTags(), this.traverseTiffDependencyTree(), this.checkLoadedPlugins();
+		super(), !0 === e ? this.setupFromTrue() : void 0 === e ? this.setupFromUndefined() : Array.isArray(e) ? this.setupFromArray(e) : "object" == typeof e ? this.setupFromObject(e) : g(`Invalid options argument ${e}`), void 0 === this.firstChunkSize && (this.firstChunkSize = t$1 ? this.firstChunkSizeBrowser : this.firstChunkSizeNode), this.mergeOutput && (this.ifd1.enabled = !1), this.filterNestedSegmentTags(), this.traverseTiffDependencyTree(), this.checkLoadedPlugins();
 	}
 	setupFromUndefined() {
 		let e;
-		for (e of G) this[e] = $[e];
+		for (e of G$1) this[e] = $[e];
 		for (e of X) this[e] = $[e];
 		for (e of W) this[e] = $[e];
 		for (e of j) this[e] = new Y(e, $[e], void 0, this);
 	}
 	setupFromTrue() {
 		let e;
-		for (e of G) this[e] = $[e];
+		for (e of G$1) this[e] = $[e];
 		for (e of X) this[e] = $[e];
 		for (e of W) this[e] = !0;
 		for (e of j) this[e] = new Y(e, !0, void 0, this);
 	}
 	setupFromArray(e) {
 		let t;
-		for (t of G) this[t] = $[t];
+		for (t of G$1) this[t] = $[t];
 		for (t of X) this[t] = $[t];
 		for (t of W) this[t] = $[t];
 		for (t of j) this[t] = new Y(t, !1, void 0, this);
@@ -770,7 +770,7 @@ var q = class extends _ {
 	}
 	setupFromObject(e) {
 		let t;
-		for (t of (H.ifd0 = H.ifd0 || H.image, H.ifd1 = H.ifd1 || H.thumbnail, Object.assign(this, e), G)) this[t] = Z(e[t], $[t]);
+		for (t of (H.ifd0 = H.ifd0 || H.image, H.ifd1 = H.ifd1 || H.thumbnail, Object.assign(this, e), G$1)) this[t] = Z(e[t], $[t]);
 		for (t of X) this[t] = Z(e[t], $[t]);
 		for (t of W) this[t] = Z(e[t], $[t]);
 		for (t of z) this[t] = new Y(t, $[t], e[t], this);
@@ -809,7 +809,7 @@ var q = class extends _ {
 		return !V.map(((e) => this[e].enabled)).some(((e) => !0 === e)) && this.tiff.enabled;
 	}
 	checkLoadedPlugins() {
-		for (let e of z) this[e].enabled && !T.has(e) && P("segment parser", e);
+		for (let e of z) this[e].enabled && !T$1.has(e) && P$1("segment parser", e);
 	}
 };
 function Q(e, t) {
@@ -855,7 +855,7 @@ var te = class {
 	}
 	async extractThumbnail() {
 		this.setup();
-		let { options: e, file: t } = this, i = T.get("tiff", e);
+		let { options: e, file: t } = this, i = T$1.get("tiff", e);
 		var n;
 		if (t.tiff ? n = {
 			start: 0,
@@ -874,7 +874,7 @@ var ne = Object.freeze({
 	parse: ie,
 	Exifr: te,
 	fileParsers: w,
-	segmentParsers: T,
+	segmentParsers: T$1,
 	fileReaders: A,
 	tagKeys: E,
 	tagValues: B,
@@ -882,8 +882,8 @@ var ne = Object.freeze({
 	createDictionary: U,
 	extendDictionary: F,
 	fetchUrlAsArrayBuffer: M,
-	readBlobAsArrayBuffer: R,
-	chunkedProps: G,
+	readBlobAsArrayBuffer: R$1,
+	chunkedProps: G$1,
 	otherSegments: V,
 	segments: z,
 	tiffBlocks: H,
@@ -911,7 +911,7 @@ var se = class {
 		this.options[e].enabled && this.createParser(e, t);
 	}
 	createParser(e, t) {
-		let i = new (T.get(e))(t, this.options, this.file);
+		let i = new (T$1.get(e))(t, this.options, this.file);
 		return this.parsers[e] = i;
 	}
 	createParsers(e) {
@@ -982,7 +982,7 @@ function oe(e) {
 	return e >= 224 && e <= 239;
 }
 function le(e, t, i) {
-	for (let [n, s] of T) if (s.canHandle(e, t, i)) return n;
+	for (let [n, s] of T$1) if (s.canHandle(e, t, i)) return n;
 }
 var he = class extends se {
 	constructor(...e) {
@@ -995,13 +995,13 @@ var he = class extends se {
 		await this.findAppSegments(), await this.readSegments(this.appSegments), this.mergeMultiSegments(), this.createParsers(this.mergedAppSegments || this.appSegments);
 	}
 	setupSegmentFinderArgs(e) {
-		!0 === e ? (this.findAll = !0, this.wanted = new Set(T.keyList())) : (e = void 0 === e ? T.keyList().filter(((e) => this.options[e].enabled)) : e.filter(((e) => this.options[e].enabled && T.has(e))), this.findAll = !1, this.remaining = new Set(e), this.wanted = new Set(e)), this.unfinishedMultiSegment = !1;
+		!0 === e ? (this.findAll = !0, this.wanted = new Set(T$1.keyList())) : (e = void 0 === e ? T$1.keyList().filter(((e) => this.options[e].enabled)) : e.filter(((e) => this.options[e].enabled && T$1.has(e))), this.findAll = !1, this.remaining = new Set(e), this.wanted = new Set(e)), this.unfinishedMultiSegment = !1;
 	}
 	async findAppSegments(e = 0, t) {
 		this.setupSegmentFinderArgs(t);
 		let { file: i, findAll: n, wanted: s, remaining: r } = this;
 		if (!n && this.file.chunked && (n = Array.from(s).some(((e) => {
-			let t = T.get(e), i = this.options[e];
+			let t = T$1.get(e), i = this.options[e];
 			return t.multiSegment && i.multiSegment;
 		})), n && await this.file.readWhole()), e = this.findAppSegmentsInRange(e, i.byteLength), !this.options.onlyTiff && i.chunked) {
 			let t = !1;
@@ -1016,7 +1016,7 @@ var he = class extends se {
 		let i, n, s, r, a, o, { file: l, findAll: h, wanted: u, remaining: c, options: f } = this;
 		for (; e < t; e++) if (255 === l.getUint8(e)) {
 			if (i = l.getUint8(e + 1), oe(i)) {
-				if (n = l.getUint16(e + 2), s = le(l, e, n), s && u.has(s) && (r = T.get(s), a = r.findPosition(l, e), o = f[s], a.type = s, this.appSegments.push(a), !h && (r.multiSegment && o.multiSegment ? (this.unfinishedMultiSegment = a.chunkNumber < a.chunkCount, this.unfinishedMultiSegment || c.delete(s)) : c.delete(s), 0 === c.size))) break;
+				if (n = l.getUint16(e + 2), s = le(l, e, n), s && u.has(s) && (r = T$1.get(s), a = r.findPosition(l, e), o = f[s], a.type = s, this.appSegments.push(a), !h && (r.multiSegment && o.multiSegment ? (this.unfinishedMultiSegment = a.chunkNumber < a.chunkCount, this.unfinishedMultiSegment || c.delete(s)) : c.delete(s), 0 === c.size))) break;
 				f.recordUnknownSegments && (a = re.findPosition(l, e), a.marker = i, this.unknownSegments.push(a)), e += n + 1;
 			} else if (ae(i)) {
 				if (n = l.getUint16(e + 2), 218 === i && !1 !== f.stopAfterSos) return;
@@ -1037,7 +1037,7 @@ var he = class extends se {
 			return Array.from(r);
 		}(this.appSegments, "type");
 		this.mergedAppSegments = e.map((([e, t]) => {
-			let i = T.get(e, this.options);
+			let i = T$1.get(e, this.options);
 			if (i.handleMultiSegments) return {
 				type: e,
 				chunk: i.handleMultiSegments(t)
@@ -1163,14 +1163,14 @@ var fe = class extends ce {
 	async parseIfd0Block() {
 		if (this.ifd0) return;
 		let { file: e } = this;
-		this.findIfd0Offset(), this.ifd0Offset < 8 && g("Malformed EXIF data"), !e.chunked && this.ifd0Offset > e.byteLength && g(`IFD0 offset points to outside of file.\nthis.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e.byteLength}`), e.tiff && await e.ensureChunk(this.ifd0Offset, S(this.options));
+		this.findIfd0Offset(), this.ifd0Offset < 8 && g("Malformed EXIF data"), !e.chunked && this.ifd0Offset > e.byteLength && g(`IFD0 offset points to outside of file.\nthis.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e.byteLength}`), e.tiff && await e.ensureChunk(this.ifd0Offset, S$1(this.options));
 		let t = this.parseBlock(this.ifd0Offset, "ifd0");
 		return 0 !== t.size ? (this.exifOffset = t.get(34665), this.interopOffset = t.get(40965), this.gpsOffset = t.get(34853), this.xmp = t.get(700), this.iptc = t.get(33723), this.icc = t.get(34675), this.options.sanitize && (t.delete(34665), t.delete(40965), t.delete(34853), t.delete(700), t.delete(33723), t.delete(34675)), t) : void 0;
 	}
 	async parseExifBlock() {
 		if (this.exif) return;
 		if (this.ifd0 || await this.parseIfd0Block(), void 0 === this.exifOffset) return;
-		this.file.tiff && await this.file.ensureChunk(this.exifOffset, S(this.options));
+		this.file.tiff && await this.file.ensureChunk(this.exifOffset, S$1(this.options));
 		let e = this.parseBlock(this.exifOffset, "exif");
 		return this.interopOffset || (this.interopOffset = e.get(40965)), this.makerNote = e.get(37500), this.userComment = e.get(37510), this.options.sanitize && (e.delete(40965), e.delete(37500), e.delete(37510)), this.unpack(e, 41728), this.unpack(e, 41729), e;
 	}
@@ -1218,13 +1218,13 @@ function de(e, t, i, n) {
 	var s = e + t / 60 + i / 3600;
 	return "S" !== n && "W" !== n || (s *= -1), s;
 }
-c(fe, "type", "tiff"), c(fe, "headerLength", 10), T.set("tiff", fe);
+c(fe, "type", "tiff"), c(fe, "headerLength", 10), T$1.set("tiff", fe);
 var pe = Object.freeze({
 	__proto__: null,
 	default: ne,
 	Exifr: te,
 	fileParsers: w,
-	segmentParsers: T,
+	segmentParsers: T$1,
 	fileReaders: A,
 	tagKeys: E,
 	tagValues: B,
@@ -1232,8 +1232,8 @@ var pe = Object.freeze({
 	createDictionary: U,
 	extendDictionary: F,
 	fetchUrlAsArrayBuffer: M,
-	readBlobAsArrayBuffer: R,
-	chunkedProps: G,
+	readBlobAsArrayBuffer: R$1,
+	chunkedProps: G$1,
 	otherSegments: V,
 	segments: z,
 	tiffBlocks: H,
@@ -1497,14 +1497,14 @@ var ve = class extends De {
 A.set("blob", class extends ve {
 	async readWhole() {
 		this.chunked = !1;
-		let e = await R(this.input);
+		let e = await R$1(this.input);
 		this._swapArrayBuffer(e);
 	}
 	readChunked() {
 		return this.chunked = !0, this.size = this.input.size, super.readChunked();
 	}
 	async _readChunk(e, t) {
-		let i = t ? e + t : void 0, s = await R(this.input.slice(e, i));
+		let i = t ? e + t : void 0, s = await R$1(this.input.slice(e, i));
 		return this.set(s, e, !0);
 	}
 });
@@ -1513,7 +1513,7 @@ var Me = Object.freeze({
 	default: pe,
 	Exifr: te,
 	fileParsers: w,
-	segmentParsers: T,
+	segmentParsers: T$1,
 	fileReaders: A,
 	tagKeys: E,
 	tagValues: B,
@@ -1521,8 +1521,8 @@ var Me = Object.freeze({
 	createDictionary: U,
 	extendDictionary: F,
 	fetchUrlAsArrayBuffer: M,
-	readBlobAsArrayBuffer: R,
-	chunkedProps: G,
+	readBlobAsArrayBuffer: R$1,
+	chunkedProps: G$1,
 	otherSegments: V,
 	segments: z,
 	tiffBlocks: H,
@@ -2100,7 +2100,7 @@ var We = class extends re {
 		else e.xmp = t;
 	}
 };
-c(We, "type", "xmp"), c(We, "multiSegment", !0), T.set("xmp", We);
+c(We, "type", "xmp"), c(We, "multiSegment", !0), T$1.set("xmp", We);
 var Ke = class Ke {
 	static findAll(e) {
 		return qe(e, /([a-zA-Z0-9-]+):([a-zA-Z0-9-]+)=("[^"]*"|'[^']*')/gm).map(Ke.unpackMatch);
@@ -2190,7 +2190,7 @@ var tt = Object.freeze({
 	default: Me,
 	Exifr: te,
 	fileParsers: w,
-	segmentParsers: T,
+	segmentParsers: T$1,
 	fileReaders: A,
 	tagKeys: E,
 	tagValues: B,
@@ -2198,8 +2198,8 @@ var tt = Object.freeze({
 	createDictionary: U,
 	extendDictionary: F,
 	fetchUrlAsArrayBuffer: M,
-	readBlobAsArrayBuffer: R,
-	chunkedProps: G,
+	readBlobAsArrayBuffer: R$1,
+	chunkedProps: G$1,
 	otherSegments: V,
 	segments: z,
 	tiffBlocks: H,
@@ -2282,7 +2282,7 @@ var ot = class extends se {
 	async parse() {
 		let { tiff: e, xmp: t, iptc: i, icc: n } = this.options;
 		if (e.enabled || t.enabled || i.enabled || n.enabled) {
-			let e = Math.max(S(this.options), this.options.chunkSize);
+			let e = Math.max(S$1(this.options), this.options.chunkSize);
 			await this.file.ensureChunk(0, e), this.createParser("tiff", this.file), this.parsers.tiff.parseHeader(), await this.parsers.tiff.parseIfd0Block(), this.adaptTiffPropAsSegment("xmp"), this.adaptTiffPropAsSegment("iptc"), this.adaptTiffPropAsSegment("icc");
 		}
 	}
@@ -2356,7 +2356,7 @@ var ut = class extends se {
 		let { chunk: t } = e, i = t.getUint8Array(0, 81), s = 0;
 		for (; s < 80 && 0 !== i[s];) s++;
 		let r = s + 2, a = t.getString(0, s);
-		if (this.injectKeyValToIhdr("ProfileName", a), n) {
+		if (this.injectKeyValToIhdr("ProfileName", a), n$1) {
 			let e = await lt, i = t.getUint8Array(r);
 			i = e.inflateSync(i), this.injectSegment("icc", i);
 		}
@@ -2730,7 +2730,7 @@ var ft = class extends re {
 		]);
 	}
 };
-c(ft, "type", "jfif"), c(ft, "headerLength", 9), T.set("jfif", ft), U(E, "jfif", [
+c(ft, "type", "jfif"), c(ft, "headerLength", 9), T$1.set("jfif", ft), U(E, "jfif", [
 	[0, "JFIFVersion"],
 	[2, "ResolutionUnit"],
 	[3, "XResolution"],
@@ -2755,7 +2755,7 @@ var dt = class extends re {
 		]);
 	}
 };
-c(dt, "type", "ihdr"), T.set("ihdr", dt), U(E, "ihdr", [
+c(dt, "type", "ihdr"), T$1.set("ihdr", dt), U(E, "ihdr", [
 	[0, "ImageWidth"],
 	[4, "ImageHeight"],
 	[8, "BitDepth"],
@@ -2886,7 +2886,7 @@ var gt = {
 function mt(e, t) {
 	return m(e.getString(t, 4));
 }
-T.set("icc", pt), U(E, "icc", [
+T$1.set("icc", pt), U(E, "icc", [
 	[4, "ProfileCMMType"],
 	[8, "ProfileVersion"],
 	[12, "ProfileClass"],
@@ -3321,7 +3321,7 @@ var yt = class extends re {
 		return void 0 !== e ? e instanceof Array ? (e.push(t), e) : [e, t] : t;
 	}
 };
-c(yt, "type", "iptc"), c(yt, "translateValues", !1), c(yt, "reviveValues", !1), T.set("iptc", yt), U(E, "iptc", [
+c(yt, "type", "iptc"), c(yt, "translateValues", !1), c(yt, "reviveValues", !1), T$1.set("iptc", yt), U(E, "iptc", [
 	[0, "ApplicationRecordVersion"],
 	[3, "ObjectTypeReference"],
 	[4, "ObjectAttributeReference"],
@@ -3469,4 +3469,3282 @@ async function readExif(b) {
 	if (c) delete c.errors;
 	return c ?? a;
 }
-export { SOURCE_LABEL, addDays, clusterEvents, dHash, dateFromFolder, dateFromText, epochToLocal, fmtDate, fmtRange, hamming, minutesBetween, parseExifDate, parseOffset, readExif, resolveTaken, sha256Hex, similarGroups, suggestCover, todayYmd, validYmd, writeFromTemplate, ymd };
+// src/core/folderAlbum.ts
+/** Suy ra tên album từ đường dẫn thư mục. Chỉ làm gọn chữ có sẵn, không đặt thêm nội dung. */
+var GENERIC = /^(dcim|camera|images?|pictures?|photos?|hinh|hinh anh|anh|new folder|untitled|\d{3}[a-z_]{3,8}|chon|goc|raw|export|screenshots?|download|\d+)$/;
+var plain = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim();
+function tidyName(raw) {
+	let s = raw.replace(/^\d{1,2}(?:\s*[-.]\s*|_+)(?=\p{L})/u, "");
+	if (!/\s/.test(s) && s === s.toLocaleUpperCase("vi")) s = s.replace(/(?<=\p{L})-(?=\p{L})/gu, " ");
+	s = s.replace(/_+/g, " ").trim();
+	const day = s.match(/^((?:19|20)\d{2})[-. ]?(\d{2})[-. ]?(\d{2})$/);
+	if (day) return `Ngày ${day[3]}.${day[2]}.${day[1]}`;
+	const cut = s.replace(/^(?:19|20)\d{2}[-. ]?\d{2}(?:[-. ]?\d{2})?[-. ]+(?=\p{L})/u, "");
+	if (cut.trim()) s = cut.trim();
+	if (s.length > 3 && s === s.toLocaleUpperCase("vi") && /\p{L}/u.test(s)) s = s.toLocaleLowerCase("vi").replace(/(^|\s)\p{L}/gu, (c) => c.toLocaleUpperCase("vi"));
+	return s.replace(/\s+/g, " ").slice(0, 90);
+}
+/** Thư mục chứa ảnh có tên chung chung (Camera, 100HONOR, Hinh anh…) thì lấy tên thư mục cha. */
+function albumFolder(parts) {
+	let n = parts.length;
+	while (n > 1 && GENERIC.test(plain(parts[n - 1]))) n--;
+	return parts.slice(0, n);
+}
+var TRAVEL = /(du lich|chuyen di|bien|da lat|nha trang|phu quoc|da nang|hoi an|sa pa|ha long|vung tau|quy nhon|hue|ha giang|travel|trip)/;
+function tagsFor(title) {
+	const t = plain(title), out = [];
+	if (TRAVEL.test(t)) out.push("du lịch");
+	if (/(ben noi|ben ngoai|dai gia dinh|ong ba)/.test(t)) out.push("đại gia đình");
+	if (/\b(tet|noel|giang sinh|trung thu)\b/.test(t)) out.push("lễ tết");
+	return out;
+}
+/** Gắn hồ sơ con khi tên thư mục chứa đúng tên con do gia đình đã nhập. */
+var childFor = (title, kids) => {
+	const t = ` ${plain(title)} `;
+	return kids.find((k) => [k.name, k.nickname].some((x) => x && plain(x).length > 1 && plain(x) !== "con" && t.includes(` ${plain(x)} `)));
+};
+// src/core/types.ts
+var PAGE_H = 1e3;
+var uid = () => crypto.randomUUID();
+var ratio = (p) => p.w && p.h ? p.w / p.h : 1;
+// src/themes/fonts.ts
+var FONTS = {
+	playfair: {
+		name: "Playfair Display",
+		css: "\"Playfair Display\", Georgia, serif",
+		cw: .5
+	},
+	lora: {
+		name: "Lora",
+		css: "Lora, Georgia, serif",
+		cw: .5
+	},
+	viet: {
+		name: "Be Vietnam Pro",
+		css: "\"Be Vietnam Pro\", system-ui, sans-serif",
+		cw: .54
+	},
+	quick: {
+		name: "Quicksand",
+		css: "Quicksand, system-ui, sans-serif",
+		cw: .53
+	},
+	dancing: {
+		name: "Dancing Script",
+		css: "\"Dancing Script\", cursive",
+		cw: .42,
+		hand: true
+	},
+	cormorant: {
+		name: "Cormorant Garamond",
+		css: "\"Cormorant Garamond\", Georgia, serif",
+		cw: .44
+	},
+	patrick: {
+		name: "Patrick Hand",
+		css: "\"Patrick Hand\", cursive",
+		cw: .44,
+		hand: true
+	},
+	mali: {
+		name: "Mali",
+		css: "Mali, cursive",
+		cw: .55,
+		hand: true
+	},
+	charm: {
+		name: "Charm",
+		css: "Charm, cursive",
+		cw: .42,
+		hand: true
+	},
+	oswald: {
+		name: "Oswald",
+		css: "Oswald, \"Arial Narrow\", sans-serif",
+		cw: .43
+	},
+	mono: {
+		name: "Space Mono",
+		css: "\"Space Mono\", monospace",
+		cw: .61
+	},
+	yeseva: {
+		name: "Yeseva One",
+		css: "\"Yeseva One\", Georgia, serif",
+		cw: .56
+	},
+	prata: {
+		name: "Prata",
+		css: "Prata, Georgia, serif",
+		cw: .55
+	}
+};
+/** Ước lượng số dòng (đủ an toàn cho tiếng Việt) để tự chọn cỡ chữ không tràn khung. */
+function linesNeeded(text, font, size, w, ls = 0, upper = false) {
+	const cw = (FONTS[font]?.cw ?? .52) * (upper ? 1.24 : 1) * size + ls;
+	let lines = 0;
+	for (const para of text.split("\n")) {
+		let x = 0;
+		lines++;
+		for (const word of para.split(" ")) {
+			const ww = word.length * cw;
+			if (x > 0 && x + ww > w) {
+				lines++;
+				x = 0;
+			}
+			x += ww + cw * .55;
+		}
+	}
+	return lines;
+}
+function fitSize(text, font, w, h, max, min = 16, lh = 1.2, ls = 0, upper = false) {
+	const cw = (FONTS[font]?.cw ?? .52) * (upper ? 1.24 : 1);
+	const longest = Math.max(1, ...text.split(/\s+/).map((x) => x.length));
+	for (let s = max; s > min; s -= 1) if (longest * (cw * s + ls) <= w && linesNeeded(text, font, s, w, ls, upper) * s * lh <= h) return s;
+	return min;
+}
+// src/themes/kit.ts
+var n = 0;
+var eid = () => "e" + Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 5);
+var T = (text, x, y, w, h, o = {}) => ({
+	id: eid(),
+	type: "text",
+	text,
+	x,
+	y,
+	w,
+	h,
+	font: "viet",
+	size: 26,
+	color: "#292724",
+	lh: 1.45,
+	...o
+});
+/** Chữ tự co cho vừa khung. */
+var TF = (text, x, y, w, h, max, o = {}) => {
+	const lh = o.lh ?? 1.2;
+	return T(text, x, y, w, h, {
+		...o,
+		lh,
+		size: fitSize(text, o.font ?? "viet", w, h, max, 16, lh, o.ls ?? 0, o.upper)
+	});
+};
+var S = (name, x, y, s, color, color2, rot = 0, opacity = 1) => ({
+	id: eid(),
+	type: "sticker",
+	name,
+	x,
+	y,
+	w: s,
+	h: s,
+	color,
+	color2,
+	rot,
+	opacity
+});
+var R = (x, y, w, h, fill, o = {}) => ({
+	id: eid(),
+	type: "shape",
+	shape: "rect",
+	x,
+	y,
+	w,
+	h,
+	fill,
+	...o
+});
+var LINE = (x, y, w, color, sw = 1.5, rot = 0) => ({
+	id: eid(),
+	type: "shape",
+	shape: "line",
+	x,
+	y,
+	w,
+	h: Math.max(sw, 2),
+	stroke: color,
+	sw,
+	rot
+});
+var THREAD = (x, y, w, color, rot = 0) => ({
+	id: eid(),
+	type: "shape",
+	shape: "thread",
+	x,
+	y,
+	w,
+	h: 6,
+	stroke: color,
+	sw: 2.5,
+	rot
+});
+var TAPE = (x, y, w, color, rot = 0) => ({
+	id: eid(),
+	type: "shape",
+	shape: "tape",
+	x,
+	y,
+	w,
+	h: 34,
+	fill: color,
+	rot,
+	opacity: .82
+});
+/** Phần ảnh còn nhìn thấy khi lấp đầy khung tỷ lệ fr. */
+var visible = (pr, fr) => pr > fr ? fr / pr : pr / fr;
+/** Mép trang trí của khung làm thay đổi tỷ lệ vùng ảnh thật. */
+function frameInset(f, w, h) {
+	const m = Math.min(w, h);
+	switch (f) {
+		case "mat": return {
+			l: m * .06,
+			t: m * .06,
+			r: m * .06,
+			b: m * .06
+		};
+		case "polaroid": return {
+			l: m * .05,
+			t: m * .05,
+			r: m * .05,
+			b: m * .17
+		};
+		case "film": return {
+			l: m * .02,
+			t: m * .1,
+			r: m * .02,
+			b: m * .1
+		};
+		case "stamp": return {
+			l: m * .06,
+			t: m * .06,
+			r: m * .06,
+			b: m * .06
+		};
+		default: return {
+			l: 0,
+			t: 0,
+			r: 0,
+			b: 0
+		};
+	}
+}
+function innerRatio(f, w, h) {
+	const i = frameInset(f, w, h);
+	return (w - i.l - i.r) / (h - i.t - i.b);
+}
+/**
+* Đặt ảnh vào khung mà không cắt mất chủ thể: nếu phải cắt quá 20% thì
+* thu khung lại theo đúng tỷ lệ ảnh thay vì cắt ảnh.
+*/
+function P(p, x, y, w, h, frame = "none", o = {}) {
+	const { ax = .5, ay = .5, force, ...rest } = o;
+	if (p && !force && frame !== "circle" && visible(ratio(p), innerRatio(frame, w, h)) < .8) {
+		const r = ratio(p);
+		let nw = w, nh = h;
+		for (let i = 0; i < 6; i++) {
+			const ins = frameInset(frame, nw, nh);
+			const px = ins.l + ins.r, py = ins.t + ins.b;
+			if ((w - px) / r + py <= h) {
+				nw = w;
+				nh = (w - px) / r + py;
+			} else {
+				nh = h;
+				nw = (h - py) * r + px;
+			}
+		}
+		x += (w - nw) * ax;
+		y += (h - nh) * ay;
+		w = nw;
+		h = nh;
+	}
+	return {
+		id: eid(),
+		type: "photo",
+		photoId: p?.id ?? null,
+		x,
+		y,
+		w,
+		h,
+		frame,
+		cx: p?.focalX ?? .5,
+		cy: p?.focalY ?? .42,
+		zoom: 1,
+		...rest
+	};
+}
+/** Ảnh tràn trang; nếu tỷ lệ quá lệch thì giữ trọn chiều ngang và để nền chỗ còn lại. */
+function BLEED(p, y = 0, h = PAGE_H, anchor = "top") {
+	if (p && visible(ratio(p), 800 / h) < .72) {
+		const ph = Math.min(h, 800 / ratio(p));
+		const pw = Math.min(800, h * ratio(p));
+		return P(p, (800 - pw) / 2, anchor === "top" ? y : y + (h - ph) / 2, pw, ph, "none", { force: true });
+	}
+	return P(p, 0, y, 800, h, "none", { force: true });
+}
+function rowFit(b, rs, gap) {
+	const sum = rs.reduce((a, c) => a + c, 0);
+	let h = (b.w - gap * (rs.length - 1)) / sum;
+	if (h > b.h) h = b.h;
+	const tw = h * sum + gap * (rs.length - 1);
+	let x = b.x + (b.w - tw) / 2;
+	const y = b.y + (b.h - h) / 2;
+	return rs.map((r) => {
+		const o = {
+			x,
+			y,
+			w: r * h,
+			h
+		};
+		x += r * h + gap;
+		return o;
+	});
+}
+function rowsFit(b, rows, gap) {
+	const f = (w) => rows.map((rs) => (w - gap * (rs.length - 1)) / rs.reduce((a, c) => a + c, 0));
+	let w = b.w, hs = f(w);
+	const total = (h) => h.reduce((a, c) => a + c, 0) + gap * (rows.length - 1);
+	if (total(hs) > b.h) {
+		let lo = 0, hi = b.w;
+		for (let i = 0; i < 40; i++) {
+			const mid = (lo + hi) / 2;
+			if (total(f(mid)) > b.h) hi = mid;
+			else lo = mid;
+		}
+		w = lo;
+		hs = f(w);
+	}
+	let y = b.y + (b.h - total(hs)) / 2;
+	const out = [];
+	rows.forEach((rs, i) => {
+		let x = b.x + (b.w - w) / 2;
+		rs.forEach((r) => {
+			out.push({
+				x,
+				y,
+				w: r * hs[i],
+				h: hs[i]
+			});
+			x += r * hs[i] + gap;
+		});
+		y += hs[i] + gap;
+	});
+	return out;
+}
+/**
+* Thử mọi cách chia hàng. Có ảnh chính (`hero`) thì ưu tiên cách làm ảnh đó lớn hơn hẳn,
+* các ảnh còn lại làm nền kể chuyện; không có thì giữ các ảnh đều nhau.
+*/
+function bestRows(b, rs, gap, hero = -1) {
+	const n = rs.length;
+	let best = [], score = -1;
+	for (let mask = 0; mask < 1 << n - 1; mask++) {
+		const rows = [[rs[0]]];
+		for (let i = 1; i < n; i++) {
+			if (mask & 1 << i - 1) rows.push([]);
+			rows[rows.length - 1].push(rs[i]);
+		}
+		const o = rowsFit(b, rows, gap);
+		const areas = o.map((q) => q.w * q.h);
+		const sum = areas.reduce((a, c) => a + c, 0);
+		const top = Math.max(...areas), fill = sum / (b.w * b.h);
+		const s = hero >= 0 ? .6 * fill + areas[hero] / top + .4 * (areas[hero] / sum) : fill + .35 * (Math.min(...areas) / top);
+		if (s > score) {
+			score = s;
+			best = o;
+		}
+	}
+	return best;
+}
+var isEl = (e) => !!e;
+// src/themes/styles.ts
+var page = (kind, bg, texture, els) => ({
+	id: uid(),
+	kind,
+	bg,
+	texture,
+	els: els.filter(isEl)
+});
+var cap = (p) => p.caption || [p.takenAt && !p.takenGuessed ? fmtDate(p.takenAt) : p.takenAt ? p.takenAt.slice(0, 4) : "", p.place].filter(Boolean).join("  ·  ");
+var uniq = (ps) => [...new Set(ps.map(cap).filter(Boolean))].slice(0, 2).join("\n");
+var place = (ps, b, f, rot) => ps.map((p, i) => P(p, b[i].x, b[i].y, b[i].w, b[i].h, f, { rot: rot?.[i] ?? 0 }));
+/** Ảnh yêu thích trong nhóm được làm ảnh chính của trang. */
+var boxes = (b, ps, gap) => bestRows(b, ps.map(ratio), gap, ps.length > 2 ? ps.findIndex((p) => p.favorite) : -1);
+var under = (b) => Math.max(...b.map((q) => q.y + q.h));
+var mot = (c, i) => c.motifs[i % c.motifs.length];
+var canFull = (p) => visible(ratio(p), 800 / PAGE_H) >= .72;
+Object.values({
+	luxe: {
+		id: "luxe",
+		name: "Luxury Photobook",
+		desc: "Tối giản, ảnh lớn, nhiều khoảng trắng, một nét vàng mảnh.",
+		texture: "none",
+		pal: {
+			bg: "#FAF7F2",
+			bg2: "#F3EEE6",
+			ink: "#292724",
+			soft: "#8A7F74",
+			accent: "#C6A96B",
+			deep: "#3B332D"
+		},
+		fonts: {
+			d: "cormorant",
+			b: "viet",
+			h: "cormorant"
+		},
+		motifs: ["sprig"],
+		rhythm: [
+			1,
+			2,
+			1,
+			3,
+			1,
+			2
+		],
+		spreadEvery: 9,
+		photos(c, ps, i) {
+			const one = ps.length === 1;
+			const b = boxes({
+				x: 80,
+				y: one ? 110 : 90,
+				w: 640,
+				h: one ? 700 : 740
+			}, ps, 16);
+			const y = under(b);
+			return page("photos", c.pal.bg, "none", [
+				...place(ps, b, "none"),
+				LINE(b[0].x, y + 34, 44, c.pal.accent, 1.5),
+				T(uniq(ps), b[0].x, y + 48, 560, 70, {
+					font: c.fonts.b,
+					size: 19,
+					color: c.pal.soft,
+					ls: .6
+				}),
+				i % 4 === 3 && S(mot(c, i), 700, 900, 50, c.pal.accent, void 0, 0, .5)
+			]);
+		},
+		full: (c, p) => canFull(p) ? page("full", c.pal.bg, "none", [BLEED(p)]) : page("full", c.pal.bg, "none", [P(p, 0, 170, 800, 560, "none", { ay: .4 }), T(cap(p), 80, 860, 640, 40, {
+			size: 19,
+			color: c.pal.soft,
+			align: "center",
+			ls: .6
+		})]),
+		opening: (c) => page("opening", c.pal.bg, "none", [
+			TF(c.title, 110, 300, 580, 230, 76, {
+				font: c.fonts.d,
+				color: c.pal.ink,
+				align: "center",
+				valign: "bottom",
+				weight: 500,
+				lh: 1.08
+			}),
+			LINE(370, 560, 60, c.pal.accent),
+			T(c.intro || c.sub, 170, 600, 460, 260, {
+				font: c.fonts.b,
+				size: 22,
+				color: c.pal.soft,
+				align: "center",
+				lh: 1.75
+			})
+		]),
+		chapter: (c, t, s, p) => page("chapter", c.pal.bg2, "none", [
+			P(p, 270, 150, 260, 330, "none"),
+			TF(t, 100, 540, 600, 150, 58, {
+				font: c.fonts.d,
+				color: c.pal.ink,
+				align: "center",
+				weight: 500,
+				italic: true
+			}),
+			LINE(375, 712, 50, c.pal.accent),
+			T(s, 100, 735, 600, 60, {
+				size: 20,
+				color: c.pal.soft,
+				align: "center",
+				ls: 1
+			})
+		]),
+		journal: (c, x, h, p) => page("journal", c.pal.bg, "none", [
+			T(h, 130, 130, 540, 50, {
+				font: c.fonts.d,
+				size: 34,
+				italic: true,
+				color: c.pal.accent
+			}),
+			T(x, 130, 210, 540, p ? 400 : 640, {
+				font: "lora",
+				size: 26,
+				color: c.pal.ink,
+				lh: 1.75
+			}),
+			p && P(p, 130, 650, 540, 260, "none", { ax: 0 })
+		]),
+		ending: (c) => page("ending", c.pal.bg2, "none", [
+			S(mot(c, 0), 365, 270, 70, c.pal.accent),
+			T(c.outro || "Và câu chuyện vẫn còn tiếp.", 150, 390, 500, 260, {
+				font: c.fonts.d,
+				size: 38,
+				italic: true,
+				align: "center",
+				color: c.pal.ink,
+				lh: 1.4
+			}),
+			T(c.sub, 150, 860, 500, 40, {
+				size: 18,
+				align: "center",
+				color: c.pal.soft,
+				ls: 1
+			})
+		])
+	},
+	warm: {
+		id: "warm",
+		name: "Family Warm",
+		desc: "Màu kem ấm, góc ảnh bo nhẹ, đường chỉ khâu nối các trang.",
+		texture: "paper",
+		pal: {
+			bg: "#F5EDE3",
+			bg2: "#FAF7F2",
+			ink: "#5A4438",
+			soft: "#8E7566",
+			accent: "#D9A7A0",
+			deep: "#5A4438"
+		},
+		fonts: {
+			d: "playfair",
+			b: "lora",
+			h: "dancing"
+		},
+		motifs: [
+			"heartLine",
+			"house",
+			"leaf",
+			"tea"
+		],
+		rhythm: [
+			2,
+			3,
+			1,
+			4,
+			2,
+			3
+		],
+		spreadEvery: 14,
+		photos(c, ps, i) {
+			const b = boxes({
+				x: 56,
+				y: 60,
+				w: 688,
+				h: 760
+			}, ps, 14);
+			const y = under(b);
+			return page("photos", i % 3 === 2 ? c.pal.bg2 : c.pal.bg, "paper", [
+				...place(ps, b, "rounded"),
+				THREAD(56, 922, 688, c.pal.accent),
+				T(uniq(ps), 90, Math.min(y + 18, 850), 620, 66, {
+					font: c.fonts.b,
+					italic: true,
+					size: 22,
+					color: c.pal.soft,
+					align: "center",
+					lh: 1.35
+				}),
+				i % 2 === 0 && S(mot(c, i), 376, 898, 48, c.pal.accent, c.pal.bg)
+			]);
+		},
+		full: (c, p) => page("full", c.pal.bg, "paper", [P(p, 36, 36, 728, canFull(p) ? 850 : 760, "rounded"), T(cap(p), 60, 905, 680, 60, {
+			font: c.fonts.h,
+			size: 34,
+			color: c.pal.ink,
+			align: "center"
+		})]),
+		opening: (c) => page("opening", c.pal.bg2, "paper", [
+			S("heartLine", 350, 130, 100, c.pal.accent),
+			TF(c.title, 90, 260, 620, 190, 68, {
+				font: c.fonts.d,
+				color: c.pal.ink,
+				align: "center",
+				italic: true,
+				lh: 1.15
+			}),
+			THREAD(200, 478, 400, c.pal.accent),
+			T(c.intro || c.sub, 120, 520, 560, 330, {
+				font: c.fonts.b,
+				size: 27,
+				color: c.pal.ink,
+				align: "center",
+				lh: 1.7
+			}),
+			T(c.names, 120, 880, 560, 50, {
+				font: c.fonts.h,
+				size: 36,
+				color: c.pal.accent,
+				align: "center"
+			})
+		]),
+		chapter: (c, t, s, p) => page("chapter", c.pal.bg, "paper", [
+			P(p, 90, 80, 620, 480, "rounded"),
+			THREAD(90, 610, 620, c.pal.accent),
+			TF(t, 90, 640, 620, 160, 60, {
+				font: c.fonts.d,
+				italic: true,
+				color: c.pal.ink,
+				align: "center"
+			}),
+			T(s, 90, 815, 620, 50, {
+				font: c.fonts.b,
+				size: 24,
+				color: c.pal.soft,
+				align: "center"
+			})
+		]),
+		journal: (c, x, h, p) => page("journal", c.pal.bg2, "lines", [
+			T(h, 90, 80, 620, 70, {
+				font: c.fonts.h,
+				size: 48,
+				color: c.pal.accent
+			}),
+			T(x, 90, 175, 620, p ? 430 : 720, {
+				font: c.fonts.b,
+				size: 28,
+				color: c.pal.ink,
+				lh: 1.72
+			}),
+			p && P(p, 90, 640, 620, 290, "rounded", { ax: 1 })
+		]),
+		ending: (c) => page("ending", c.pal.bg, "paper", [
+			T(c.outro || "Những điều bình thường nhất rồi sẽ là những điều đáng nhớ.", 110, 330, 580, 280, {
+				font: c.fonts.d,
+				italic: true,
+				size: 40,
+				align: "center",
+				color: c.pal.ink,
+				lh: 1.4
+			}),
+			THREAD(130, 660, 540, c.pal.accent),
+			S("heartLine", 366, 628, 68, c.pal.accent),
+			T("Còn tiếp…", 130, 730, 540, 60, {
+				font: c.fonts.h,
+				size: 44,
+				color: c.pal.soft,
+				align: "center"
+			})
+		])
+	},
+	baby: {
+		id: "baby",
+		name: "Baby Diary",
+		desc: "Pastel dịu, khung vòm, hình vẽ nhỏ tinh tế.",
+		texture: "none",
+		pal: {
+			bg: "#FBF3EF",
+			bg2: "#EEF2EA",
+			ink: "#5A4438",
+			soft: "#9A8578",
+			accent: "#E3B7AE",
+			deep: "#A8B5A2"
+		},
+		fonts: {
+			d: "mali",
+			b: "quick",
+			h: "patrick"
+		},
+		motifs: [
+			"feet",
+			"bunny",
+			"cloud",
+			"star",
+			"bottle",
+			"bear"
+		],
+		rhythm: [
+			1,
+			2,
+			2,
+			3,
+			1,
+			4
+		],
+		spreadEvery: 0,
+		photos(c, ps, i) {
+			const bg = [
+				c.pal.bg,
+				c.pal.bg2,
+				"#F6EFDD"
+			][i % 3];
+			const single = ps.length === 1;
+			const b = boxes({
+				x: 80,
+				y: 90,
+				w: 640,
+				h: single ? 690 : 720
+			}, ps, 26);
+			const y = under(b);
+			const portrait = single && ratio(ps[0]) < 1;
+			return page("photos", bg, i % 4 === 1 ? "dots" : "none", [
+				S(mot(c, i + 1), 636, 24, 92, c.pal.accent, "#fff", 8, .75),
+				...place(ps, b, portrait ? "arch" : "rounded"),
+				S(mot(c, i), 60, y - 42, 92, c.pal.deep, "#fff", -10),
+				T(uniq(ps), 160, y + 22, 520, 76, {
+					font: c.fonts.d,
+					size: 24,
+					color: c.pal.ink,
+					align: "center"
+				})
+			]);
+		},
+		full: (c, p) => page("full", c.pal.accent, "none", [P(p, 60, 60, 680, 780, ratio(p) < 1 ? "arch" : "rounded"), T(cap(p), 80, 870, 640, 70, {
+			font: c.fonts.d,
+			size: 30,
+			color: "#fff",
+			align: "center"
+		})]),
+		opening: (c) => page("opening", c.pal.bg2, "none", [
+			S("cloud", 70, 90, 170, "#FFFFFF"),
+			S("cloud", 560, 170, 130, "#FFFFFF"),
+			S("feet", 330, 180, 140, c.pal.accent),
+			TF(c.title, 90, 350, 620, 180, 58, {
+				font: c.fonts.d,
+				weight: 600,
+				color: c.pal.ink,
+				align: "center",
+				lh: 1.25
+			}),
+			T(c.intro || c.sub, 130, 560, 540, 300, {
+				font: c.fonts.b,
+				size: 27,
+				weight: 500,
+				color: c.pal.ink,
+				align: "center",
+				lh: 1.65
+			})
+		]),
+		chapter: (c, t, s, p) => page("chapter", c.pal.bg, "dots", [
+			P(p, 200, 90, 400, 400, "circle", { force: true }),
+			S(mot(c, t.length), 540, 400, 120, c.pal.deep, "#fff", 10),
+			TF(t, 90, 560, 620, 170, 54, {
+				font: c.fonts.d,
+				weight: 600,
+				color: c.pal.ink,
+				align: "center",
+				lh: 1.25
+			}),
+			T(s, 90, 745, 620, 50, {
+				font: c.fonts.b,
+				size: 25,
+				color: c.pal.soft,
+				align: "center"
+			})
+		]),
+		journal: (c, x, h, p) => page("journal", "#FFFDF9", "lines", [
+			S(mot(c, h.length), 600, 50, 110, c.pal.accent, "#fff", 8),
+			T(h, 80, 80, 520, 70, {
+				font: c.fonts.d,
+				weight: 600,
+				size: 38,
+				color: c.pal.accent
+			}),
+			T(x, 80, 180, 640, p ? 420 : 700, {
+				font: c.fonts.h,
+				size: 31,
+				color: c.pal.ink,
+				lh: 1.55
+			}),
+			p && P(p, 240, 640, 320, 290, "rounded")
+		]),
+		ending: (c) => page("ending", c.pal.bg2, "none", [
+			S("moon", 330, 200, 140, "#F0D9A8"),
+			S("star", 230, 250, 40, "#F0D9A8"),
+			S("star", 540, 200, 28, "#F0D9A8"),
+			T(c.outro || "Ngủ ngoan nhé, mai mình lại kể tiếp.", 120, 420, 560, 260, {
+				font: c.fonts.d,
+				size: 38,
+				align: "center",
+				color: c.pal.ink,
+				lh: 1.5
+			}),
+			S("bunny", 350, 730, 100, "#fff", c.pal.accent)
+		])
+	},
+	cinema: {
+		id: "cinema",
+		name: "Cinematic Memories",
+		desc: "Nền tối, ảnh tràn khung, chữ như phụ đề phim.",
+		texture: "none",
+		pal: {
+			bg: "#161412",
+			bg2: "#201C19",
+			ink: "#F5EDE3",
+			soft: "#A89B8C",
+			accent: "#C6A96B",
+			deep: "#0C0B0A"
+		},
+		fonts: {
+			d: "playfair",
+			b: "viet",
+			h: "playfair"
+		},
+		motifs: ["moon"],
+		rhythm: [
+			1,
+			2,
+			1,
+			1,
+			3,
+			2
+		],
+		spreadEvery: 5,
+		photos(c, ps) {
+			const b = boxes({
+				x: 0,
+				y: 70,
+				w: 800,
+				h: 760
+			}, ps, 8);
+			return page("photos", c.pal.bg, "none", [...place(ps, b, "none"), T(uniq(ps), 60, 866, 680, 80, {
+				size: 22,
+				color: c.pal.soft,
+				align: "center",
+				lh: 1.5
+			})]);
+		},
+		full: (c, p) => {
+			const ok = canFull(p);
+			return page("full", c.pal.deep, "none", [
+				BLEED(p, 0, PAGE_H, "middle"),
+				ok && R(0, 640, 800, 360, "fade:#000000", { opacity: .75 }),
+				T(cap(p), 60, 890, 680, 60, {
+					font: c.fonts.d,
+					italic: true,
+					size: 30,
+					color: "#FFFFFF",
+					align: "center"
+				})
+			]);
+		},
+		opening: (c) => page("opening", c.pal.deep, "none", [
+			T(c.dates, 80, 330, 640, 40, {
+				size: 20,
+				color: c.pal.accent,
+				align: "center",
+				ls: 5
+			}),
+			TF(c.title, 60, 385, 680, 210, 78, {
+				font: c.fonts.d,
+				color: c.pal.ink,
+				align: "center",
+				lh: 1.12
+			}),
+			T(c.intro || c.place, 130, 625, 540, 270, {
+				size: 24,
+				color: c.pal.soft,
+				align: "center",
+				lh: 1.8
+			})
+		]),
+		chapter: (c, t, s, p) => page("chapter", c.pal.deep, "none", [
+			p && BLEED(p, 0, 1e3, "middle"),
+			R(0, 0, 800, PAGE_H, "#000000", { opacity: .45 }),
+			TF(t, 70, 390, 660, 190, 70, {
+				font: c.fonts.d,
+				italic: true,
+				color: "#fff",
+				align: "center"
+			}),
+			T(s, 70, 590, 660, 50, {
+				size: 21,
+				color: c.pal.accent,
+				align: "center",
+				ls: 3
+			})
+		]),
+		journal: (c, x, h, p) => page("journal", c.pal.bg2, "none", [
+			p && P(p, 0, 0, 800, 400, "none", { ay: 0 }),
+			T(h, 90, p ? 440 : 160, 620, 50, {
+				size: 19,
+				color: c.pal.accent,
+				ls: 4
+			}),
+			T(x, 90, p ? 500 : 230, 620, p ? 430 : 640, {
+				font: c.fonts.d,
+				size: 28,
+				color: c.pal.ink,
+				lh: 1.65
+			})
+		]),
+		ending: (c) => page("ending", c.pal.deep, "none", [T(c.outro || "Còn tiếp", 90, 400, 620, 200, {
+			font: c.fonts.d,
+			italic: true,
+			size: 50,
+			color: c.pal.ink,
+			align: "center",
+			lh: 1.35
+		}), T([c.names, c.dates].filter(Boolean).join("\n"), 90, 820, 620, 100, {
+			size: 19,
+			color: c.pal.soft,
+			align: "center",
+			lh: 1.9,
+			ls: 1
+		})])
+	},
+	film: {
+		id: "film",
+		name: "Vintage Film",
+		desc: "Dải phim, dấu ngày màu cam, sắc nâu hoài niệm.",
+		texture: "paper",
+		pal: {
+			bg: "#E9DDC7",
+			bg2: "#DCCBAE",
+			ink: "#3A2C22",
+			soft: "#7D6A55",
+			accent: "#C8682F",
+			deep: "#241B15"
+		},
+		fonts: {
+			d: "yeseva",
+			b: "mono",
+			h: "dancing"
+		},
+		motifs: ["camera", "star"],
+		rhythm: [
+			3,
+			1,
+			2,
+			3,
+			2,
+			1
+		],
+		spreadEvery: 0,
+		photos(c, ps, i) {
+			const strip = ps.length === 3;
+			const stamp = (p, b) => p.takenAt && !p.takenGuessed ? T(`'${p.takenAt.slice(2, 4)} ${p.takenAt.slice(5, 7)} ${p.takenAt.slice(8, 10)}`, b.x + b.w - 190, b.y + b.h - (strip ? 74 : 44), 170, 30, {
+				font: "mono",
+				size: 21,
+				color: "#FF9A4D",
+				align: "right"
+			}) : null;
+			if (strip) {
+				const bs = ps.map((_, k) => ({
+					x: 150,
+					y: 40 + k * 308,
+					w: 500,
+					h: 300
+				}));
+				const els = ps.map((p, k) => P(p, bs[k].x, bs[k].y, 500, 300, "none"));
+				return page("photos", c.pal.bg, "paper", [
+					R(110, 0, 580, PAGE_H, c.pal.deep),
+					...Array.from({ length: 21 }, (_, k) => [R(120, 12 + k * 48, 20, 28, c.pal.bg, { radius: 4 }), R(660, 12 + k * 48, 20, 28, c.pal.bg, { radius: 4 })]).flat(),
+					...els,
+					...ps.map((p, k) => stamp(p, els[k])),
+					T(`VTP 400   ${i + 1}A`, 704, 470, 80, 90, {
+						font: "mono",
+						size: 15,
+						color: c.pal.soft
+					})
+				]);
+			}
+			const els = place(ps, boxes({
+				x: 70,
+				y: 80,
+				w: 660,
+				h: 760
+			}, ps, 34), "mat", [-1.4, 1.2]);
+			return page("photos", c.pal.bg, "paper", [
+				...els,
+				...ps.map((p, k) => stamp(p, {
+					x: els[k].x,
+					y: els[k].y,
+					w: els[k].w - 24,
+					h: els[k].h - 24
+				})),
+				T(uniq(ps), 80, 890, 640, 70, {
+					font: c.fonts.b,
+					size: 19,
+					color: c.pal.soft
+				})
+			]);
+		},
+		full: (c, p) => page("full", c.pal.deep, "none", [P(p, 50, 60, 700, 800, "mat"), T(cap(p), 60, 895, 680, 50, {
+			font: c.fonts.b,
+			size: 20,
+			color: c.pal.bg
+		})]),
+		opening: (c) => page("opening", c.pal.bg, "paper", [
+			R(60, 60, 680, 880, void 0, {
+				stroke: c.pal.ink,
+				sw: 2
+			}),
+			R(72, 72, 656, 856, void 0, {
+				stroke: c.pal.ink,
+				sw: 1
+			}),
+			S("camera", 345, 150, 110, c.pal.ink, c.pal.bg),
+			TF(c.title, 120, 300, 560, 190, 60, {
+				font: c.fonts.d,
+				color: c.pal.ink,
+				align: "center"
+			}),
+			T(c.intro || c.sub, 130, 520, 540, 330, {
+				font: c.fonts.b,
+				size: 21,
+				color: c.pal.ink,
+				align: "center",
+				lh: 1.8
+			})
+		]),
+		chapter: (c, t, s, p) => page("chapter", c.pal.accent, "paper", [
+			P(p, 130, 110, 540, 440, "mat", { rot: -2 }),
+			TF(t, 90, 620, 620, 170, 62, {
+				font: c.fonts.d,
+				color: c.pal.bg,
+				align: "left"
+			}),
+			T(s, 90, 805, 620, 60, {
+				font: c.fonts.b,
+				size: 21,
+				color: c.pal.bg
+			})
+		]),
+		journal: (c, x, h, p) => page("journal", c.pal.bg, "lines", [
+			T(h, 90, 90, 620, 60, {
+				font: c.fonts.h,
+				size: 50,
+				color: c.pal.accent
+			}),
+			T(x, 90, 190, 620, p ? 410 : 700, {
+				font: c.fonts.b,
+				size: 21,
+				color: c.pal.ink,
+				lh: 1.95
+			}),
+			p && P(p, 330, 640, 380, 290, "mat", {
+				rot: 2,
+				ax: 1
+			})
+		]),
+		ending: (c) => page("ending", c.pal.deep, "none", [...Array.from({ length: 13 }, (_, k) => [R(20 + k * 62, 24, 34, 24, c.pal.bg, { radius: 4 }), R(20 + k * 62, 952, 34, 24, c.pal.bg, { radius: 4 })]).flat(), T(c.outro || "Hết cuộn phim. Cuộn sau, mình lại chụp tiếp.", 110, 380, 580, 240, {
+			font: c.fonts.d,
+			size: 38,
+			color: c.pal.bg,
+			align: "center",
+			lh: 1.4
+		})])
+	},
+	travel: {
+		id: "travel",
+		name: "Travel Journal",
+		desc: "Nhật ký du lịch với địa điểm, ngày tháng, dấu bưu điện.",
+		texture: "grid",
+		pal: {
+			bg: "#F4EFE3",
+			bg2: "#DDE3D6",
+			ink: "#33433A",
+			soft: "#74806F",
+			accent: "#C9784E",
+			deep: "#4F6B5B"
+		},
+		fonts: {
+			d: "oswald",
+			b: "lora",
+			h: "patrick"
+		},
+		motifs: [
+			"pine",
+			"mountain",
+			"compass",
+			"plane",
+			"camera"
+		],
+		rhythm: [
+			2,
+			1,
+			3,
+			2,
+			4,
+			1
+		],
+		spreadEvery: 8,
+		photos(c, ps, i) {
+			const f0 = ps[0];
+			const b = boxes({
+				x: 60,
+				y: 180,
+				w: 680,
+				h: 670
+			}, ps, 26);
+			return page("photos", c.pal.bg, "grid", [
+				T(f0.takenAt ? f0.takenAt.slice(8, 10) : "", 60, 40, 120, 110, {
+					font: c.fonts.d,
+					weight: 600,
+					size: 92,
+					color: c.pal.accent,
+					lh: 1.1
+				}),
+				T([f0.takenAt ? fmtDate(f0.takenAt, "month") : "", f0.place].filter(Boolean).join("\n"), f0.takenAt ? 180 : 60, 62, 440, 90, {
+					font: c.fonts.d,
+					size: 27,
+					color: c.pal.ink,
+					upper: true,
+					ls: 1.5,
+					lh: 1.4
+				}),
+				S("postmark", 610, 34, 130, c.pal.soft, void 0, -10, .55),
+				...place(ps, b, "mat", ps.map((_, k) => k % 2 ? 1.2 : -1)),
+				TAPE(b[0].x + b[0].w / 2 - 65, b[0].y - 16, 130, c.pal.bg2, -3),
+				S(mot(c, i), 660, 872, 92, c.pal.deep, c.pal.bg2),
+				T(ps.map((p) => p.caption).filter(Boolean).join(" "), 60, 885, 580, 80, {
+					font: c.fonts.h,
+					size: 28,
+					color: c.pal.ink
+				})
+			]);
+		},
+		full: (c, p) => canFull(p) ? page("full", c.pal.deep, "none", [BLEED(p), T(p.place ?? "", 40, 890, 720, 70, {
+			font: c.fonts.d,
+			size: 40,
+			upper: true,
+			color: "#fff",
+			ls: 3
+		})]) : page("full", c.pal.deep, "none", [P(p, 40, 160, 720, 600, "mat"), T(cap(p), 60, 820, 680, 80, {
+			font: c.fonts.d,
+			size: 32,
+			upper: true,
+			color: "#fff",
+			ls: 2,
+			align: "center"
+		})]),
+		opening: (c) => page("opening", c.pal.bg, "grid", [
+			S("compass", 80, 80, 150, c.pal.deep, c.pal.accent),
+			TF(c.title, 80, 270, 640, 200, 76, {
+				font: c.fonts.d,
+				weight: 600,
+				upper: true,
+				color: c.pal.ink,
+				lh: 1.18
+			}),
+			T([
+				c.place,
+				c.dates,
+				c.names
+			].filter(Boolean).join("\n"), 80, 490, 640, 130, {
+				font: c.fonts.h,
+				size: 32,
+				color: c.pal.accent,
+				lh: 1.35
+			}),
+			T(c.intro, 80, 640, 600, 270, {
+				font: c.fonts.b,
+				size: 25,
+				color: c.pal.ink,
+				lh: 1.7
+			})
+		]),
+		chapter: (c, t, s, p) => page("chapter", c.pal.accent, "paper", [
+			P(p, 60, 60, 680, 520, "stamp", { rot: -1.5 }),
+			S("postmark", 520, 470, 200, c.pal.ink, void 0, -14, .5),
+			TF(t, 70, 640, 660, 160, 70, {
+				font: c.fonts.d,
+				weight: 600,
+				upper: true,
+				color: "#fff",
+				lh: 1.18
+			}),
+			T(s, 70, 820, 660, 60, {
+				font: c.fonts.h,
+				size: 34,
+				color: "#fff"
+			})
+		]),
+		journal: (c, x, h, p) => page("journal", c.pal.bg, "grid", [
+			R(56, 60, 688, 880, "#FFFDF7", { opacity: .9 }),
+			T(h, 96, 96, 610, 60, {
+				font: c.fonts.d,
+				weight: 500,
+				upper: true,
+				size: 34,
+				color: c.pal.accent,
+				ls: 1
+			}),
+			T(x, 96, 180, 610, p ? 420 : 710, {
+				font: c.fonts.h,
+				size: 31,
+				color: c.pal.ink,
+				lh: 1.55
+			}),
+			p && P(p, 96, 640, 400, 270, "mat", {
+				ax: 0,
+				rot: -2
+			}),
+			S("plane", 590, 780, 90, c.pal.deep)
+		]),
+		ending: (c) => page("ending", c.pal.deep, "none", [
+			S("mountain", 200, 180, 400, c.pal.soft, c.pal.bg),
+			T(c.outro || "Về đến nhà rồi. Chuyến sau mình đi đâu?", 100, 560, 600, 200, {
+				font: c.fonts.h,
+				size: 46,
+				color: c.pal.bg,
+				align: "center",
+				lh: 1.35
+			}),
+			T([c.place, c.dates].filter(Boolean).join("  ·  "), 100, 860, 600, 40, {
+				font: c.fonts.d,
+				size: 22,
+				ls: 2,
+				color: c.pal.bg2,
+				align: "center",
+				upper: true
+			})
+		])
+	},
+	wedding: {
+		id: "wedding",
+		name: "Wedding Story",
+		desc: "Đối xứng, viền kép mảnh, chữ thư pháp thanh.",
+		texture: "linen",
+		pal: {
+			bg: "#F8F4EC",
+			bg2: "#EFE7DA",
+			ink: "#4A3F36",
+			soft: "#9A8B7A",
+			accent: "#B99B6B",
+			deep: "#7D8A76"
+		},
+		fonts: {
+			d: "charm",
+			b: "cormorant",
+			h: "charm"
+		},
+		motifs: [
+			"sprig",
+			"rings",
+			"bird"
+		],
+		rhythm: [
+			2,
+			1,
+			2,
+			1,
+			3,
+			1
+		],
+		spreadEvery: 7,
+		photos(c, ps, i) {
+			const b = ps.length === 2 && ps.every((p) => ratio(p) < 1) ? rowFit({
+				x: 70,
+				y: 120,
+				w: 660,
+				h: 660
+			}, ps.map(ratio), 24) : boxes({
+				x: 90,
+				y: 100,
+				w: 620,
+				h: 710
+			}, ps, 20);
+			const y = under(b);
+			return page("photos", i % 2 ? c.pal.bg2 : c.pal.bg, "linen", [
+				R(30, 30, 740, 940, void 0, {
+					stroke: c.pal.accent,
+					sw: 1.2,
+					opacity: .7
+				}),
+				R(40, 40, 720, 920, void 0, {
+					stroke: c.pal.accent,
+					sw: .8,
+					opacity: .5
+				}),
+				...place(ps, b, ps.length === 1 && ratio(ps[0]) < 1 ? "arch" : "none"),
+				T(uniq(ps), 120, Math.max(y + 26, 850), 560, 70, {
+					font: c.fonts.b,
+					italic: true,
+					size: 26,
+					color: c.pal.soft,
+					align: "center"
+				})
+			]);
+		},
+		full: (c, p) => canFull(p) ? page("full", c.pal.bg, "none", [BLEED(p), R(26, 26, 748, 948, void 0, {
+			stroke: "#FFFFFF",
+			sw: 1.4,
+			opacity: .8
+		})]) : page("full", c.pal.bg2, "linen", [P(p, 40, 120, 720, 700, "none"), T(cap(p), 100, 860, 600, 50, {
+			font: c.fonts.b,
+			italic: true,
+			size: 26,
+			align: "center",
+			color: c.pal.soft
+		})]),
+		opening: (c) => page("opening", c.pal.bg, "linen", [
+			R(30, 30, 740, 940, void 0, {
+				stroke: c.pal.accent,
+				sw: 1.2
+			}),
+			S("sprig", 230, 130, 150, c.pal.deep, void 0, -48),
+			S("sprig", 420, 130, 150, c.pal.deep, void 0, 48),
+			TF(c.title, 100, 320, 600, 190, 74, {
+				font: c.fonts.d,
+				weight: 700,
+				color: c.pal.ink,
+				align: "center",
+				lh: 1.3
+			}),
+			T(c.dates, 100, 525, 600, 40, {
+				font: c.fonts.b,
+				size: 26,
+				ls: 4,
+				color: c.pal.accent,
+				align: "center"
+			}),
+			T(c.intro || c.names, 150, 600, 500, 270, {
+				font: c.fonts.b,
+				size: 29,
+				italic: true,
+				color: c.pal.ink,
+				align: "center",
+				lh: 1.55
+			})
+		]),
+		chapter: (c, t, s, p) => page("chapter", c.pal.bg2, "linen", [
+			P(p, 200, 90, 400, 500, "arch"),
+			TF(t, 90, 640, 620, 150, 62, {
+				font: c.fonts.d,
+				weight: 700,
+				color: c.pal.ink,
+				align: "center",
+				lh: 1.3
+			}),
+			T(s, 90, 810, 620, 50, {
+				font: c.fonts.b,
+				size: 26,
+				color: c.pal.accent,
+				align: "center",
+				ls: 2
+			})
+		]),
+		journal: (c, x, h, p) => page("journal", c.pal.bg, "linen", [
+			R(30, 30, 740, 940, void 0, {
+				stroke: c.pal.accent,
+				sw: 1.2,
+				opacity: .6
+			}),
+			T(h, 110, 90, 580, 70, {
+				font: c.fonts.d,
+				size: 44,
+				color: c.pal.accent,
+				align: "center"
+			}),
+			T(x, 120, 190, 560, p ? 420 : 680, {
+				font: c.fonts.b,
+				size: 30,
+				color: c.pal.ink,
+				align: "center",
+				lh: 1.55
+			}),
+			p && P(p, 200, 640, 400, 270, "none")
+		]),
+		ending: (c) => page("ending", c.pal.bg, "linen", [
+			S("rings", 320, 230, 160, c.pal.accent, c.pal.deep),
+			T(c.outro || "Và từ đó, mình đi cùng nhau.", 120, 440, 560, 200, {
+				font: c.fonts.d,
+				size: 46,
+				color: c.pal.ink,
+				align: "center",
+				lh: 1.5
+			}),
+			T(c.names, 120, 720, 560, 50, {
+				font: c.fonts.b,
+				size: 28,
+				ls: 3,
+				color: c.pal.soft,
+				align: "center"
+			})
+		])
+	},
+	white: {
+		id: "white",
+		name: "Minimal White",
+		desc: "Nền trắng như phòng triển lãm, nhãn nhỏ cạnh ảnh.",
+		texture: "none",
+		pal: {
+			bg: "#FFFFFF",
+			bg2: "#F6F5F3",
+			ink: "#1F1E1C",
+			soft: "#8B8883",
+			accent: "#1F1E1C",
+			deep: "#1F1E1C"
+		},
+		fonts: {
+			d: "lora",
+			b: "viet",
+			h: "lora"
+		},
+		motifs: ["dots"],
+		rhythm: [
+			1,
+			1,
+			2,
+			1,
+			3,
+			1
+		],
+		spreadEvery: 10,
+		photos(c, ps, i) {
+			const right = i % 2 === 1;
+			if (ps.length === 1) {
+				const e = P(ps[0], right ? 220 : 60, 90, 520, 760, "none", {
+					ax: right ? 1 : 0,
+					ay: 1
+				});
+				return page("photos", c.pal.bg, "none", [e, T(cap(ps[0]), right ? 60 : e.x + e.w + 24, e.y + e.h - 90, right ? Math.max(120, e.x - 84) : Math.max(120, 780 - (e.x + e.w + 24)), 90, {
+					size: 17,
+					color: c.pal.soft,
+					valign: "bottom",
+					align: right ? "right" : "left",
+					lh: 1.55
+				})]);
+			}
+			const b = boxes({
+				x: 60,
+				y: 60,
+				w: 680,
+				h: 780
+			}, ps, 40);
+			return page("photos", c.pal.bg, "none", [...place(ps, b, "none"), T(uniq(ps), b[0].x, under(b) + 22, 600, 60, {
+				size: 17,
+				color: c.pal.soft,
+				lh: 1.55
+			})]);
+		},
+		full: (c, p) => page("full", c.pal.bg, "none", [P(p, 0, 0, 800, canFull(p) ? 910 : 800, "none", { ay: 1 }), T(cap(p), 40, 932, 720, 40, {
+			size: 17,
+			color: c.pal.soft
+		})]),
+		opening: (c) => page("opening", c.pal.bg, "none", [
+			TF(c.title, 60, 60, 520, 260, 60, {
+				font: c.fonts.d,
+				color: c.pal.ink,
+				lh: 1.2
+			}),
+			T(c.intro || "", 60, 520, 440, 330, {
+				size: 22,
+				color: c.pal.ink,
+				lh: 1.8
+			}),
+			T([c.place, c.dates].filter(Boolean).join("\n"), 60, 880, 500, 70, {
+				size: 17,
+				color: c.pal.soft,
+				lh: 1.7
+			})
+		]),
+		chapter: (c, t, s, p) => page("chapter", c.pal.bg2, "none", [
+			TF(t, 60, 60, 600, 180, 52, {
+				font: c.fonts.d,
+				color: c.pal.ink
+			}),
+			T(s, 60, 250, 600, 40, {
+				size: 18,
+				color: c.pal.soft
+			}),
+			P(p, 400, 560, 340, 380, "none", {
+				ax: 1,
+				ay: 1
+			})
+		]),
+		journal: (c, x, h, p) => page("journal", c.pal.bg, "none", [
+			T(h, 60, 60, 300, 40, {
+				size: 18,
+				color: c.pal.soft
+			}),
+			T(x, 260, p ? 470 : 200, 480, p ? 460 : 720, {
+				size: 22,
+				color: c.pal.ink,
+				lh: 1.85
+			}),
+			p && P(p, 260, 60, 480, 370, "none", {
+				ax: 0,
+				ay: 0
+			})
+		]),
+		ending: (c) => page("ending", c.pal.bg, "none", [T(c.outro || "Cảm ơn những ngày đã qua.", 60, 720, 560, 200, {
+			font: c.fonts.d,
+			size: 34,
+			color: c.pal.ink,
+			lh: 1.45,
+			valign: "bottom"
+		})])
+	},
+	scrap: {
+		id: "scrap",
+		name: "Scrapbook",
+		desc: "Ảnh polaroid, giấy kraft, băng keo và nét viết tay.",
+		texture: "kraft",
+		pal: {
+			bg: "#D8BF9C",
+			bg2: "#F3EADB",
+			ink: "#4B3728",
+			soft: "#7B6148",
+			accent: "#C4574B",
+			deep: "#6F8068"
+		},
+		fonts: {
+			d: "patrick",
+			b: "patrick",
+			h: "dancing"
+		},
+		motifs: [
+			"heart",
+			"daisy",
+			"star",
+			"arrow",
+			"leaf",
+			"bow"
+		],
+		rhythm: [
+			2,
+			3,
+			1,
+			3,
+			2,
+			4
+		],
+		spreadEvery: 0,
+		photos(c, ps, i) {
+			const st = {
+				1: [[
+					110,
+					110,
+					580,
+					-2.5
+				]],
+				2: [[
+					50,
+					60,
+					440,
+					-5
+				], [
+					310,
+					470,
+					440,
+					4
+				]],
+				3: [
+					[
+						40,
+						50,
+						380,
+						-6
+					],
+					[
+						390,
+						190,
+						370,
+						5
+					],
+					[
+						120,
+						540,
+						400,
+						-3
+					]
+				],
+				4: [
+					[
+						40,
+						40,
+						350,
+						-5
+					],
+					[
+						410,
+						80,
+						350,
+						4
+					],
+					[
+						50,
+						490,
+						350,
+						3
+					],
+					[
+						410,
+						520,
+						350,
+						-4
+					]
+				]
+			}[Math.min(4, ps.length)];
+			const tapes = [
+				"#E8C9C1",
+				"#C9D3C2",
+				"#F0DFB4",
+				"#C7D3DC"
+			];
+			const els = [];
+			ps.slice(0, 4).forEach((p, k) => {
+				const [x, y, w, r] = st[k];
+				const rr = ratio(p), pw = rr >= 1 ? w : w * .86;
+				const h = pw * .9 / rr + pw * .05 + pw * .17;
+				const e = P(p, x, y, pw, Math.min(h, ps.length === 1 ? 760 : Math.min(470, 905 - y)), "polaroid", { rot: r });
+				els.push(e, TAPE(e.x + e.w / 2 - 60, e.y - 14, 120, tapes[(k + i) % 4], r + (k % 2 ? 4 : -3)));
+			});
+			return page("photos", i % 2 ? c.pal.bg2 : c.pal.bg, i % 2 ? "paper" : "kraft", [
+				...els,
+				T(uniq(ps).replace("\n", " – "), 60, 922, 600, 50, {
+					font: c.fonts.b,
+					size: 30,
+					color: c.pal.ink,
+					rot: -1
+				}),
+				S(mot(c, i), 670, 880, 84, c.pal.accent, c.pal.bg2, 12),
+				ps.length < 3 && S(mot(c, i + 1), 40 + i % 2 * 540, ps.length === 2 ? i % 2 ? 110 : 640 : 830, 110, c.pal.deep, c.pal.bg2, -14)
+			]);
+		},
+		full: (c, p) => page("full", c.pal.bg, "kraft", [
+			R(70, 70, 660, 800, "#FFFDF7", { rot: 2 }),
+			P(p, 70, 80, 660, 760, "polaroid", { rot: -1.5 }),
+			TAPE(60, 90, 150, "#E8C9C1", -38),
+			TAPE(600, 80, 150, "#C9D3C2", 36),
+			T(cap(p), 80, 905, 640, 60, {
+				font: c.fonts.h,
+				size: 40,
+				color: c.pal.ink,
+				align: "center"
+			})
+		]),
+		opening: (c) => page("opening", c.pal.bg, "kraft", [
+			R(80, 110, 640, 780, "#FFFDF7", { rot: -1.2 }),
+			TAPE(320, 92, 160, "#E8C9C1", -2),
+			TF(c.title, 130, 190, 540, 180, 78, {
+				font: c.fonts.d,
+				color: c.pal.ink,
+				align: "center",
+				lh: 1.15
+			}),
+			S("scribble", 250, 330, 300, c.pal.accent),
+			T(c.intro || c.sub, 140, 520, 520, 290, {
+				font: c.fonts.b,
+				size: 33,
+				color: c.pal.ink,
+				align: "center",
+				lh: 1.4
+			}),
+			S("daisy", 600, 760, 150, "#FFFFFF", "#E9B44C", 10)
+		]),
+		chapter: (c, t, s, p) => page("chapter", c.pal.bg2, "paper", [
+			P(p, 150, 80, 500, 500, "polaroid", { rot: 3 }),
+			TAPE(330, 66, 140, "#C9D3C2", -2),
+			TF(t, 80, 640, 640, 170, 78, {
+				font: c.fonts.h,
+				weight: 700,
+				color: c.pal.accent,
+				align: "center"
+			}),
+			T(s, 80, 830, 640, 60, {
+				font: c.fonts.b,
+				size: 32,
+				color: c.pal.ink,
+				align: "center"
+			})
+		]),
+		journal: (c, x, h, p) => page("journal", c.pal.bg, "kraft", [
+			R(60, 60, 680, 880, "#FFFDF7", { rot: .8 }),
+			TAPE(80, 44, 150, "#F0DFB4", -6),
+			T(h, 110, 110, 580, 70, {
+				font: c.fonts.h,
+				weight: 700,
+				size: 52,
+				color: c.pal.accent
+			}),
+			T(x, 110, 205, 580, p ? 400 : 670, {
+				font: c.fonts.b,
+				size: 32,
+				color: c.pal.ink,
+				lh: 1.48
+			}),
+			p && P(p, 330, 610, 380, 330, "polaroid", {
+				rot: 4,
+				ax: 1
+			}),
+			S("heart", 120, 800, 70, c.pal.accent, void 0, -10)
+		]),
+		ending: (c) => page("ending", c.pal.bg, "kraft", [S("envelope", 260, 250, 280, "#FFFDF7", c.pal.accent, -4), T(c.outro || "Giữ lại đây, để mai này mở ra xem.", 110, 580, 580, 200, {
+			font: c.fonts.h,
+			weight: 700,
+			size: 52,
+			color: c.pal.ink,
+			align: "center",
+			lh: 1.3
+		})])
+	},
+	mag: {
+		id: "mag",
+		name: "Modern Magazine",
+		desc: "Tạp chí ảnh: chữ lớn, cột báo, ảnh tràn mép.",
+		texture: "none",
+		pal: {
+			bg: "#F6F2EC",
+			bg2: "#A8B5A2",
+			ink: "#292724",
+			soft: "#6E675F",
+			accent: "#B65A44",
+			deep: "#38443B"
+		},
+		fonts: {
+			d: "yeseva",
+			b: "viet",
+			h: "yeseva"
+		},
+		motifs: ["quote"],
+		rhythm: [
+			1,
+			3,
+			2,
+			1,
+			4,
+			2
+		],
+		spreadEvery: 6,
+		photos(c, ps, i) {
+			if (ps.length === 1) {
+				const e = P(ps[0], i % 2 ? 0 : 130, 0, 670, 780, "none", {
+					ax: i % 2 ? 0 : 1,
+					ay: 0
+				});
+				return page("photos", c.pal.bg, "none", [
+					e,
+					LINE(60, 850, 680, c.pal.ink, 3),
+					T(cap(ps[0]), 60, 868, 480, 70, {
+						size: 21,
+						weight: 600,
+						color: c.pal.ink,
+						lh: 1.5
+					}),
+					T(c.title, 460, 868, 280, 60, {
+						size: 16,
+						color: c.pal.soft,
+						align: "right"
+					})
+				]);
+			}
+			const b = boxes({
+				x: 0,
+				y: 0,
+				w: 800,
+				h: 800
+			}, ps, 6).map((q) => q);
+			const dy = Math.min(...b.map((q) => q.y));
+			b.forEach((q) => {
+				q.y -= dy;
+			});
+			const y = under(b);
+			return page("photos", c.pal.bg, "none", [
+				...place(ps, b, "none"),
+				T(uniq(ps), 60, y + 28, 420, 80, {
+					size: 21,
+					weight: 600,
+					color: c.pal.ink,
+					lh: 1.5
+				}),
+				LINE(60, 940, 680, c.pal.ink, 3)
+			]);
+		},
+		full: (c, p) => canFull(p) ? page("full", c.pal.ink, "none", [BLEED(p), T(cap(p), 40, 930, 720, 40, {
+			size: 19,
+			weight: 600,
+			color: "#fff"
+		})]) : page("full", c.pal.bg2, "none", [P(p, 0, 210, 800, 600, "none"), T(cap(p), 60, 90, 680, 80, {
+			size: 24,
+			weight: 600,
+			color: c.pal.ink
+		})]),
+		opening: (c) => page("opening", c.pal.bg2, "none", [
+			TF(c.title, 50, 60, 700, 380, 118, {
+				font: c.fonts.d,
+				color: c.pal.ink,
+				lh: 1.08
+			}),
+			LINE(50, 480, 700, c.pal.ink, 4),
+			T([
+				c.dates,
+				c.place,
+				c.names
+			].filter(Boolean).join("\n"), 50, 510, 230, 220, {
+				size: 19,
+				weight: 600,
+				color: c.pal.ink,
+				lh: 1.7
+			}),
+			T(c.intro, 310, 510, 440, 420, {
+				size: 23,
+				color: c.pal.ink,
+				lh: 1.75
+			})
+		]),
+		chapter: (c, t, s, p) => page("chapter", c.pal.accent, "none", [
+			P(p, 0, 0, 800, 560, "none", { ay: 0 }),
+			TF(t, 50, 610, 700, 240, 96, {
+				font: c.fonts.d,
+				color: "#fff",
+				lh: 1.1
+			}),
+			T(s, 50, 890, 700, 50, {
+				size: 21,
+				weight: 600,
+				color: "#fff"
+			})
+		]),
+		journal: (c, x, h, p) => page("journal", c.pal.bg, "none", [
+			LINE(50, 60, 700, c.pal.ink, 4),
+			TF(h, 50, 84, 500, 110, 50, {
+				font: c.fonts.d,
+				color: c.pal.accent
+			}),
+			p && P(p, 420, 210, 330, 400, "none", { ay: 0 }),
+			T(x, 50, 220, p ? 340 : 700, 700, {
+				size: p ? 21 : 24,
+				color: c.pal.ink,
+				lh: 1.7
+			})
+		]),
+		ending: (c) => page("ending", c.pal.deep, "none", [
+			S("quote", 50, 150, 130, c.pal.bg2),
+			TF(c.outro || "Số tiếp theo: những ngày sắp tới.", 50, 310, 700, 420, 70, {
+				font: c.fonts.d,
+				color: c.pal.bg,
+				lh: 1.2
+			}),
+			LINE(50, 900, 700, c.pal.bg2, 3),
+			T(c.sub, 50, 916, 700, 40, {
+				size: 18,
+				color: c.pal.bg2
+			})
+		])
+	}
+});
+// src/themes/templates.ts
+var G = "#C6A96B";
+var t = (x) => x;
+/** Tên mẫu dùng {con} – thay bằng tên bé trong hồ sơ riêng tư, không ghi vào mã nguồn. */
+var TEMPLATES = [
+	t({
+		id: "little-family",
+		name: "Our Little Family",
+		group: "Gia đình",
+		style: "warm",
+		mood: "Ấm áp, gần gũi",
+		colors: ["kem", "hồng"],
+		coverBg: "#F5EDE3",
+		coverTex: "paper",
+		cover: (c, pick) => [
+			P(pick(1.1), 60, 60, 680, 580, "rounded", { ay: 0 }),
+			THREAD(60, 690, 560, "#D9A7A0"),
+			S("heartLine", 640, 650, 84, "#D9A7A0"),
+			TF(c.title, 60, 730, 680, 150, 66, {
+				font: "playfair",
+				italic: true,
+				color: "#5A4438",
+				lh: 1.12
+			}),
+			T(c.sub, 60, 900, 680, 40, {
+				font: "lora",
+				size: 22,
+				color: "#8E7566"
+			})
+		]
+	}),
+	t({
+		id: "home-sweet-home",
+		name: "Home Sweet Home",
+		group: "Gia đình",
+		style: "warm",
+		mood: "Mái ấm, mộc mạc",
+		colors: ["xanh", "kem"],
+		coverBg: "#A8B5A2",
+		pal: {
+			bg: "#EEF0E8",
+			bg2: "#FAF7F2",
+			accent: "#7F9178",
+			ink: "#3E4A3C",
+			soft: "#77836F"
+		},
+		fonts: {
+			d: "quick",
+			b: "quick",
+			h: "patrick"
+		},
+		motifs: [
+			"house",
+			"tea",
+			"key",
+			"sprig"
+		],
+		rhythm: [
+			3,
+			1,
+			2,
+			4
+		],
+		cover: (c, pick) => [
+			R(108, 208, 584, 420, "#FAF7F2"),
+			S("houseLine", 40, 0, 720, "#FAF7F2"),
+			P(pick(1.2), 160, 262, 480, 320, "none"),
+			TF(c.title, 80, 760, 640, 110, 60, {
+				font: "quick",
+				weight: 700,
+				color: "#FFFFFF",
+				align: "center"
+			}),
+			T(c.sub, 80, 890, 640, 40, {
+				font: "quick",
+				weight: 500,
+				size: 23,
+				color: "#F5EDE3",
+				align: "center"
+			})
+		]
+	}),
+	t({
+		id: "family-forever",
+		name: "Family Forever",
+		group: "Gia đình",
+		style: "luxe",
+		mood: "Bìa vải nâu, chữ ép kim",
+		colors: ["nâu", "vàng"],
+		coverBg: "#4A382E",
+		coverTex: "linen",
+		cover: (c, pick) => [
+			R(48, 48, 704, 904, void 0, {
+				stroke: G,
+				sw: 1.6
+			}),
+			P(pick(1), 250, 190, 300, 300, "none"),
+			R(238, 178, 324, 324, void 0, {
+				stroke: G,
+				sw: 1
+			}),
+			TF(c.title, 110, 580, 580, 160, 62, {
+				font: "cormorant",
+				weight: 600,
+				color: G,
+				align: "center",
+				lh: 1.12
+			}),
+			LINE(360, 770, 80, G),
+			T(c.sub, 110, 795, 580, 40, {
+				font: "cormorant",
+				size: 25,
+				color: "#D9C39A",
+				align: "center",
+				ls: 3
+			})
+		]
+	}),
+	t({
+		id: "binh-yen",
+		name: "Những ngày bình yên",
+		group: "Gia đình",
+		style: "white",
+		mood: "Tối giản kiểu Nhật",
+		colors: ["trắng"],
+		coverBg: "#F7F5F0",
+		rhythm: [
+			1,
+			1,
+			1,
+			2,
+			1
+		],
+		pal: { bg: "#FBFAF7" },
+		cover: (c, pick) => [
+			T(c.title.split(" ").join("\n"), 70, 70, 260, 560, {
+				font: "lora",
+				size: Math.min(44, 520 / Math.max(6, c.title.split(" ").length)),
+				color: "#2F2C28",
+				lh: 1.35
+			}),
+			P(pick(.8), 370, 430, 360, 470, "none", {
+				ax: 1,
+				ay: 1
+			}),
+			T(c.sub, 70, 880, 280, 60, {
+				size: 16,
+				color: "#8B8883",
+				valign: "bottom"
+			})
+		]
+	}),
+	t({
+		id: "noi-de-ve",
+		name: "Nhà là nơi để về",
+		group: "Gia đình",
+		style: "scrap",
+		mood: "Giấy kraft, chìa khóa cũ",
+		colors: ["nâu", "đỏ"],
+		coverBg: "#CDB18B",
+		coverTex: "kraft",
+		motifs: [
+			"key",
+			"house",
+			"heart",
+			"tea"
+		],
+		cover: (c, pick) => [
+			P(pick(1.2), 60, 90, 460, 420, "polaroid", { rot: -6 }),
+			P(pick(.8), 370, 270, 360, 440, "polaroid", { rot: 5 }),
+			TAPE(210, 70, 130, "#E8C9C1", -8),
+			TAPE(500, 250, 130, "#F0DFB4", 6),
+			S("key", 70, 580, 190, "#6B4A33", void 0, -24),
+			TF(c.title, 60, 770, 680, 130, 78, {
+				font: "patrick",
+				color: "#4B3728",
+				align: "center"
+			}),
+			S("scribble", 270, 778, 260, "#C4574B")
+		]
+	}),
+	t({
+		id: "welcome",
+		name: "Welcome to the World",
+		group: "Em bé",
+		style: "baby",
+		mood: "Đêm trăng dịu",
+		colors: ["xanh", "vàng"],
+		coverBg: "#33435A",
+		pal: {
+			bg: "#EEF1F4",
+			bg2: "#E3E9EE",
+			accent: "#9FB3C8",
+			ink: "#33435A",
+			soft: "#7F8FA3",
+			deep: "#E9CF95"
+		},
+		motifs: [
+			"moon",
+			"cloud",
+			"star",
+			"bear"
+		],
+		cover: (c, pick) => [
+			P(pick(1), 190, 130, 420, 420, "circle", { force: true }),
+			R(180, 120, 440, 440, void 0, {
+				shape: "ellipse",
+				stroke: "#E9CF95",
+				sw: 3
+			}),
+			S("cloud", 60, 440, 250, "#F4F1EA"),
+			S("cloud", 530, 380, 190, "#C9D3DE"),
+			S("star", 90, 130, 44, "#E9CF95"),
+			S("star", 660, 210, 30, "#E9CF95"),
+			S("sparkle", 640, 90, 40, "#fff"),
+			S("sparkle", 130, 280, 26, "#fff"),
+			TF(c.title, 80, 670, 640, 160, 60, {
+				font: "mali",
+				weight: 600,
+				color: "#FFFFFF",
+				align: "center",
+				lh: 1.25
+			}),
+			T(c.sub, 80, 850, 640, 40, {
+				font: "quick",
+				weight: 500,
+				size: 24,
+				color: "#E9CF95",
+				align: "center"
+			})
+		]
+	}),
+	t({
+		id: "little-princess",
+		name: "Hello Little Princess",
+		group: "Em bé",
+		style: "baby",
+		mood: "Khung vòm hồng, vương miện",
+		colors: ["hồng"],
+		coverBg: "#E8C4BD",
+		pal: {
+			bg: "#FBEFEC",
+			bg2: "#F7E4DF",
+			accent: "#D9A7A0",
+			deep: "#C6A96B"
+		},
+		fonts: {
+			d: "dancing",
+			b: "quick",
+			h: "patrick"
+		},
+		motifs: [
+			"crown",
+			"bow",
+			"heart",
+			"daisy"
+		],
+		cover: (c, pick) => [
+			R(190, 150, 420, 540, "#FBEFEC", { radius: 210 }),
+			P(pick(.78), 210, 170, 380, 500, "arch", { force: true }),
+			S("crown", 335, 50, 130, G, "#fff"),
+			S("bow", 330, 620, 140, "#D08D84", "#FBEFEC"),
+			TF(c.title, 70, 780, 660, 130, 78, {
+				font: "dancing",
+				weight: 700,
+				color: "#7A4840",
+				align: "center",
+				lh: 1.15
+			}),
+			T(c.sub, 70, 915, 660, 40, {
+				font: "quick",
+				weight: 500,
+				size: 22,
+				color: "#8F5F57",
+				align: "center"
+			})
+		]
+	}),
+	t({
+		id: "ngay-con-den",
+		name: "Ngày con đến",
+		group: "Em bé",
+		style: "cinema",
+		mood: "Lặng và xúc động",
+		colors: ["đen", "vàng"],
+		coverBg: "#161412",
+		rhythm: [
+			1,
+			1,
+			2,
+			1,
+			3
+		],
+		cover: (c, pick) => [
+			BLEED(pick(.8)),
+			R(0, 500, 800, 500, "fade:#0C0B0A"),
+			T(c.dates, 60, 730, 680, 40, {
+				size: 22,
+				color: G,
+				ls: 6
+			}),
+			TF(c.title, 60, 770, 680, 150, 84, {
+				font: "playfair",
+				italic: true,
+				color: "#FAF7F2",
+				lh: 1.1
+			})
+		]
+	}),
+	t({
+		id: "first-365",
+		name: "My First 365 Days",
+		group: "Em bé",
+		style: "mag",
+		mood: "Số lớn, mười hai tháng",
+		colors: ["vàng", "xanh"],
+		coverBg: "#F2E3C6",
+		pal: {
+			bg: "#FBF6EA",
+			bg2: "#F2D9A0",
+			accent: "#5F7F73",
+			deep: "#3F5A50"
+		},
+		fonts: {
+			d: "oswald",
+			h: "oswald"
+		},
+		rhythm: [
+			4,
+			1,
+			3,
+			2
+		],
+		cover: (c) => [
+			T("365", 40, 10, 720, 330, {
+				font: "oswald",
+				weight: 600,
+				size: 330,
+				color: "#5F7F73",
+				lh: 1,
+				align: "center"
+			}),
+			...Array.from({ length: 12 }, (_, i) => c.best[i % Math.max(1, c.best.length)] && P(c.best[i % c.best.length], 60 + i % 4 * 175, 370 + Math.floor(i / 4) * 175, 155, 155, "circle", { force: true })),
+			TF(c.title, 60, 898, 680, 60, 34, {
+				font: "viet",
+				weight: 600,
+				color: "#3F5A50",
+				align: "center"
+			})
+		]
+	}),
+	t({
+		id: "khon-lon",
+		name: "{con} – Hành trình khôn lớn",
+		group: "Em bé",
+		style: "baby",
+		mood: "Ảnh lớn dần theo sợi chỉ",
+		colors: ["kem", "hồng"],
+		coverBg: "#FAF3EA",
+		coverTex: "paper",
+		pal: {
+			bg: "#FAF5EE",
+			bg2: "#F1F3EC",
+			accent: "#D9A7A0",
+			deep: "#A8B5A2"
+		},
+		fonts: {
+			d: "playfair",
+			b: "quick",
+			h: "patrick"
+		},
+		motifs: [
+			"feet",
+			"leaf",
+			"heartLine",
+			"balloon"
+		],
+		cover: (c) => [
+			THREAD(120, 745, 230, "#D9A7A0", -34),
+			THREAD(260, 560, 250, "#D9A7A0", -38),
+			S("feet", 28, 830, 74, "#D9A7A0", void 0, 10),
+			P(c.photos[0], 90, 720, 120, 120, "circle", { force: true }),
+			P(c.photos[Math.floor(c.photos.length * .33)], 220, 560, 170, 170, "circle", { force: true }),
+			P(c.photos[Math.floor(c.photos.length * .66)], 370, 340, 240, 240, "circle", { force: true }),
+			P(c.photos[c.photos.length - 1], 440, 40, 320, 320, "circle", { force: true }),
+			TF(c.title, 50, 60, 370, 260, 54, {
+				font: "playfair",
+				color: "#5A4438",
+				lh: 1.18
+			}),
+			T(c.sub, 380, 880, 370, 40, {
+				font: "quick",
+				size: 22,
+				weight: 500,
+				color: "#9A8578",
+				align: "right"
+			})
+		]
+	}),
+	t({
+		id: "little-moments",
+		name: "Little Moments",
+		group: "Em bé",
+		style: "white",
+		mood: "Chín ô nhỏ, một ô kể tên",
+		colors: ["trắng", "hồng"],
+		coverBg: "#FFFFFF",
+		rhythm: [
+			4,
+			1,
+			3,
+			1,
+			2
+		],
+		fonts: {
+			d: "quick",
+			b: "quick"
+		},
+		pal: {
+			bg2: "#FBF1EE",
+			soft: "#A58F88"
+		},
+		cover: (c) => [
+			...Array.from({ length: 9 }, (_, i) => {
+				const x = 40 + i % 3 * 245, y = 90 + Math.floor(i / 3) * 245;
+				if (i === 4) return null;
+				return P(c.best[(i > 4 ? i - 1 : i) % Math.max(1, c.best.length)], x, y, 230, 230, "none", { force: true });
+			}),
+			R(285, 335, 230, 230, "#E8C4BD"),
+			TF(c.title, 297, 350, 206, 200, 38, {
+				font: "quick",
+				weight: 700,
+				color: "#6E443C",
+				align: "center",
+				valign: "middle"
+			}),
+			T(c.sub, 40, 870, 720, 40, {
+				font: "quick",
+				weight: 500,
+				size: 22,
+				color: "#A58F88"
+			})
+		]
+	}),
+	t({
+		id: "con-gai-ba",
+		name: "Con gái của Ba",
+		group: "Em bé",
+		style: "mag",
+		mood: "Mạnh mẽ, dịu dàng",
+		colors: ["xanh", "kem"],
+		coverBg: "#2F4858",
+		pal: {
+			bg: "#F4F1EA",
+			bg2: "#D8C7B0",
+			accent: "#2F4858",
+			deep: "#233642"
+		},
+		cover: (c, pick) => [
+			P(pick(.62), 230, 0, 570, PAGE_H, "none", {
+				ax: 1,
+				ay: .42
+			}),
+			R(0, 0, 230, PAGE_H, "#2F4858"),
+			TF(c.title.split(" ").join("\n"), 34, 60, 190, 620, 62, {
+				font: "yeseva",
+				color: "#F5EDE3",
+				lh: 1.15
+			}),
+			LINE(36, 850, 90, "#E0B7A0", 4),
+			T(c.sub, 36, 866, 180, 90, {
+				size: 17,
+				color: "#F5EDE3",
+				lh: 1.5
+			})
+		]
+	}),
+	t({
+		id: "thu-gui-con",
+		name: "Những lá thư gửi con",
+		group: "Em bé",
+		style: "warm",
+		mood: "Phong bì, tem và nét chữ",
+		colors: ["kem", "đỏ"],
+		coverBg: "#EFE2CE",
+		coverTex: "paper",
+		fonts: {
+			d: "dancing",
+			b: "lora",
+			h: "dancing"
+		},
+		motifs: [
+			"envelope",
+			"heartLine",
+			"bird"
+		],
+		rhythm: [
+			1,
+			2,
+			1
+		],
+		cover: (c, pick) => [
+			...Array.from({ length: 20 }, (_, i) => [R(i * 44 - 10, 0, 22, 26, i % 2 ? "#B85C50" : "#5F7486"), R(i * 44 - 10, 974, 22, 26, i % 2 ? "#B85C50" : "#5F7486")]).flat(),
+			P(pick(.8), 520, 80, 220, 270, "stamp", {
+				rot: 2,
+				force: true
+			}),
+			S("postmark", 380, 120, 220, "#5A4438", void 0, -12, .5),
+			TF(c.title, 80, 430, 640, 200, 84, {
+				font: "dancing",
+				weight: 700,
+				color: "#5A4438",
+				lh: 1.15
+			}),
+			LINE(80, 690, 560, "#A08F7C", 1.5),
+			LINE(80, 750, 560, "#A08F7C", 1.5),
+			LINE(80, 810, 360, "#A08F7C", 1.5),
+			T(c.sub, 86, 706, 540, 40, {
+				font: "dancing",
+				size: 32,
+				color: "#5A4438"
+			})
+		]
+	}),
+	t({
+		id: "first-birthday",
+		name: "First Birthday",
+		group: "Em bé",
+		style: "baby",
+		mood: "Bóng bay, hoa giấy",
+		colors: ["vàng", "hồng"],
+		coverBg: "#F6DFA9",
+		pal: {
+			bg: "#FFF8E7",
+			bg2: "#FBE9E4",
+			accent: "#E39B84",
+			deep: "#7FA39A"
+		},
+		motifs: [
+			"cake",
+			"balloon",
+			"gift",
+			"confetti",
+			"star"
+		],
+		rhythm: [
+			2,
+			4,
+			1,
+			3
+		],
+		cover: (c, pick) => [
+			S("confetti", 0, 0, 380, "#E39B84", "#7FA39A"),
+			S("confetti", 420, 40, 380, "#FFFFFF", "#E39B84", 90),
+			P(pick(1), 180, 170, 440, 440, "circle", { force: true }),
+			S("balloons", 30, 330, 230, "#E39B84", "#7FA39A", -8),
+			S("balloon", 580, 380, 190, "#D9796B", "#7FA39A", 8),
+			S("cake", 300, 540, 200, "#FFFFFF", "#E39B84"),
+			TF(c.title, 70, 780, 660, 130, 62, {
+				font: "mali",
+				weight: 700,
+				color: "#6B4537",
+				align: "center"
+			}),
+			T(c.sub, 70, 915, 660, 40, {
+				font: "quick",
+				weight: 500,
+				size: 23,
+				color: "#8A6552",
+				align: "center"
+			})
+		]
+	}),
+	t({
+		id: "tuoi-tho",
+		name: "Tuổi thơ của con",
+		group: "Em bé",
+		style: "scrap",
+		mood: "Tập vẽ ô ly",
+		colors: ["xanh", "vàng"],
+		coverBg: "#FDFBF4",
+		coverTex: "grid",
+		pal: {
+			bg: "#F1EBDC",
+			bg2: "#FDFBF4",
+			accent: "#E07A5F",
+			deep: "#6A9A8B"
+		},
+		motifs: [
+			"sun",
+			"house",
+			"flower",
+			"boat",
+			"balloon"
+		],
+		fonts: {
+			d: "mali",
+			b: "patrick"
+		},
+		cover: (c, pick) => [
+			S("sun", 590, 30, 170, "#F2B84B"),
+			S("cloud", 60, 60, 150, "#BFD7DE"),
+			P(pick(1.2), 100, 210, 600, 460, "torn", { rot: -1.5 }),
+			S("house", 40, 580, 170, "#E07A5F", "#FDFBF4", -5),
+			S("flower", 640, 620, 100, "#E6A4B4", "#F2B84B"),
+			S("tulip", 560, 640, 110, "#E07A5F", "#6A9A8B"),
+			TF(c.title, 70, 770, 660, 130, 62, {
+				font: "mali",
+				weight: 600,
+				color: "#3F5E57",
+				align: "center"
+			}),
+			S("scribble", 240, 745, 320, "#E07A5F")
+		]
+	}),
+	t({
+		id: "love-story",
+		name: "Our Love Story",
+		group: "Tình yêu",
+		style: "film",
+		mood: "Cuộn phim ngày yêu",
+		colors: ["nâu", "cam"],
+		coverBg: "#E9DDC7",
+		coverTex: "paper",
+		cover: (c) => [
+			R(60, 0, 330, PAGE_H, "#241B15"),
+			...Array.from({ length: 21 }, (_, k) => [R(70, 10 + k * 48, 18, 26, "#E9DDC7", { radius: 4 }), R(362, 10 + k * 48, 18, 26, "#E9DDC7", { radius: 4 })]).flat(),
+			...[
+				0,
+				1,
+				2,
+				3
+			].map((k) => P(c.best[k % Math.max(1, c.best.length)], 100, 18 + k * 244, 250, 230, "none", { force: k < 9 && !!c.best[k % Math.max(1, c.best.length)] && visible(ratio(c.best[k % c.best.length]), 250 / 230) > .6 })),
+			TF(c.title.split(" ").join("\n"), 440, 240, 320, 420, 70, {
+				font: "yeseva",
+				color: "#3A2C22",
+				lh: 1.15
+			}),
+			S("heart", 440, 160, 54, "#C8682F"),
+			T(c.sub, 440, 850, 320, 90, {
+				font: "mono",
+				size: 18,
+				color: "#7D6A55",
+				lh: 1.6
+			})
+		]
+	}),
+	t({
+		id: "chung-doi",
+		name: "Ngày mình chung đôi",
+		group: "Tình yêu",
+		style: "wedding",
+		mood: "Khung vòm, thư pháp",
+		colors: ["kem", "vàng"],
+		coverBg: "#F8F4EC",
+		coverTex: "linen",
+		cover: (c, pick) => [
+			R(32, 32, 736, 936, void 0, {
+				stroke: "#B99B6B",
+				sw: 1.5
+			}),
+			R(44, 44, 712, 912, void 0, {
+				stroke: "#B99B6B",
+				sw: .8
+			}),
+			P(pick(.76), 210, 110, 380, 500, "arch", { force: true }),
+			S("sprig", 90, 360, 190, "#7D8A76", void 0, -20),
+			S("sprig", 520, 360, 190, "#7D8A76", void 0, 20),
+			TF(c.title, 90, 670, 620, 150, 70, {
+				font: "charm",
+				weight: 700,
+				color: "#4A3F36",
+				align: "center",
+				lh: 1.3
+			}),
+			T(c.sub, 90, 850, 620, 40, {
+				font: "cormorant",
+				size: 26,
+				ls: 4,
+				color: "#B99B6B",
+				align: "center"
+			})
+		]
+	}),
+	t({
+		id: "forever",
+		name: "Forever Together",
+		group: "Tình yêu",
+		style: "luxe",
+		mood: "Hai vòng tròn giao nhau",
+		colors: ["xanh", "vàng"],
+		coverBg: "#E4E7DF",
+		pal: {
+			bg: "#F7F7F2",
+			bg2: "#E4E7DF",
+			accent: "#8A9A80"
+		},
+		motifs: ["rings"],
+		cover: (c) => [
+			P(c.best[0], 70, 190, 390, 390, "circle", { force: true }),
+			P(c.best[1] ?? c.best[0], 340, 190, 390, 390, "circle", {
+				force: true,
+				opacity: .92
+			}),
+			R(70, 190, 390, 390, void 0, {
+				shape: "ellipse",
+				stroke: G,
+				sw: 2
+			}),
+			R(340, 190, 390, 390, void 0, {
+				shape: "ellipse",
+				stroke: G,
+				sw: 2
+			}),
+			TF(c.title, 80, 680, 640, 140, 64, {
+				font: "cormorant",
+				weight: 500,
+				italic: true,
+				color: "#3D463A",
+				align: "center"
+			}),
+			T(c.sub, 80, 840, 640, 40, {
+				size: 19,
+				ls: 3,
+				color: "#74806F",
+				align: "center"
+			})
+		]
+	}),
+	t({
+		id: "wedding-memories",
+		name: "Wedding Memories",
+		group: "Tình yêu",
+		style: "wedding",
+		mood: "Biên tập, trang nhã",
+		colors: ["trắng", "nâu"],
+		coverBg: "#FFFFFF",
+		fonts: {
+			d: "cormorant",
+			b: "cormorant",
+			h: "cormorant"
+		},
+		pal: {
+			bg: "#FFFFFF",
+			bg2: "#F5F1EB",
+			accent: "#9C8A74"
+		},
+		rhythm: [
+			1,
+			2,
+			1,
+			3,
+			1,
+			1
+		],
+		cover: (c, pick) => [
+			P(pick(1.28), 0, 0, 800, 625, "none", { ay: 0 }),
+			LINE(60, 690, 680, "#9C8A74", 1),
+			TF(c.title, 60, 706, 680, 130, 60, {
+				font: "cormorant",
+				weight: 500,
+				upper: true,
+				ls: 5,
+				color: "#3B332D",
+				align: "center",
+				valign: "middle"
+			}),
+			LINE(60, 852, 680, "#9C8A74", 1),
+			T(c.sub, 60, 875, 680, 40, {
+				font: "cormorant",
+				size: 26,
+				italic: true,
+				color: "#9C8A74",
+				align: "center"
+			})
+		]
+	}),
+	t({
+		id: "hai-chung-ta",
+		name: "Hành trình của hai chúng ta",
+		group: "Tình yêu",
+		style: "travel",
+		mood: "Hai điểm, một con đường",
+		colors: ["xanh", "cam"],
+		coverBg: "#DCE4DD",
+		coverTex: "grid",
+		motifs: [
+			"pin",
+			"heart",
+			"plane",
+			"compass"
+		],
+		pal: { bg: "#F2F1E9" },
+		cover: (c) => [
+			P(c.best[0], 50, 520, 320, 260, "mat", { rot: -4 }),
+			P(c.best[1] ?? c.best[0], 430, 90, 320, 260, "mat", { rot: 4 }),
+			THREAD(250, 480, 200, "#C9784E", -52),
+			THREAD(330, 400, 180, "#C9784E", -20),
+			S("pin", 180, 420, 84, "#4F6B5B", "#fff"),
+			S("heart", 470, 330, 72, "#C9784E"),
+			TF(c.title, 60, 90, 340, 270, 54, {
+				font: "oswald",
+				weight: 600,
+				upper: true,
+				color: "#33433A",
+				lh: 1.22
+			}),
+			T(c.sub, 400, 850, 350, 60, {
+				font: "patrick",
+				size: 30,
+				color: "#4F6B5B",
+				align: "right"
+			})
+		]
+	}),
+	t({
+		id: "lets-travel",
+		name: "Let's Travel Together",
+		group: "Du lịch",
+		style: "travel",
+		mood: "Áp phích du lịch cổ điển",
+		colors: ["cam", "xanh"],
+		coverBg: "#E9B872",
+		pal: {
+			bg: "#FBF3E4",
+			bg2: "#E9D3AE",
+			accent: "#C65D3B",
+			deep: "#2F5D62"
+		},
+		fonts: { d: "yeseva" },
+		cover: (c, pick) => [
+			R(150, 170, 500, 500, "#F6DDA8", { shape: "ellipse" }),
+			P(pick(1), 180, 200, 440, 440, "circle", { force: true }),
+			S("mountain", -60, 480, 520, "#C65D3B", "#FBF3E4"),
+			S("mountain", 330, 520, 520, "#2F5D62", "#FBF3E4"),
+			R(0, 935, 800, 65, "#2F5D62"),
+			S("plane", 590, 70, 120, "#2F5D62"),
+			TF(c.title, 50, 50, 540, 130, 62, {
+				font: "yeseva",
+				color: "#6B2F1C",
+				lh: 1.1
+			}),
+			T(c.sub, 60, 948, 680, 40, {
+				font: "oswald",
+				size: 24,
+				upper: true,
+				ls: 3,
+				color: "#FBF3E4",
+				align: "center"
+			})
+		]
+	}),
+	t({
+		id: "adventure",
+		name: "Family Adventure",
+		group: "Du lịch",
+		style: "travel",
+		mood: "Huy hiệu rừng thông",
+		colors: ["xanh"],
+		coverBg: "#3F5A4A",
+		pal: {
+			bg: "#EFEBDD",
+			bg2: "#CBD5C3",
+			accent: "#D98E4A",
+			deep: "#3F5A4A"
+		},
+		motifs: [
+			"pine",
+			"mountain",
+			"compass",
+			"sun"
+		],
+		rhythm: [
+			1,
+			3,
+			2,
+			4,
+			1
+		],
+		cover: (c, pick) => [
+			R(170, 90, 460, 460, void 0, {
+				shape: "ellipse",
+				stroke: "#EFEBDD",
+				sw: 4
+			}),
+			R(186, 106, 428, 428, void 0, {
+				shape: "ellipse",
+				stroke: "#D98E4A",
+				sw: 2
+			}),
+			P(pick(1), 200, 120, 400, 400, "circle", { force: true }),
+			S("mountain", 40, 660, 420, "#567463", "#EFEBDD"),
+			S("mountain", 360, 640, 460, "#4A6756", "#EFEBDD"),
+			...[
+				0,
+				1,
+				2,
+				3,
+				4,
+				5
+			].map((i) => S("pine", -20 + i * 145, 800 + i % 2 * 26, 170, i % 2 ? "#2C4236" : "#35503F", "#2C4236")),
+			TF(c.title, 60, 575, 680, 120, 72, {
+				font: "oswald",
+				weight: 600,
+				upper: true,
+				ls: 2,
+				color: "#EFEBDD",
+				align: "center",
+				lh: 1.18
+			}),
+			T(c.sub, 60, 700, 680, 40, {
+				font: "patrick",
+				size: 28,
+				color: "#F0C48C",
+				align: "center"
+			})
+		]
+	}),
+	t({
+		id: "summer",
+		name: "Our Summer",
+		group: "Du lịch",
+		style: "travel",
+		mood: "Dù sọc và sóng biển",
+		colors: ["xanh", "trắng"],
+		coverBg: "#F7F3EA",
+		pal: {
+			bg: "#F7F9F8",
+			bg2: "#CFE3E4",
+			accent: "#E08E79",
+			ink: "#27505A",
+			deep: "#3C7A86"
+		},
+		fonts: {
+			d: "quick",
+			b: "quick",
+			h: "patrick"
+		},
+		motifs: [
+			"wave",
+			"shell",
+			"sun",
+			"boat"
+		],
+		cover: (c, pick) => [
+			...Array.from({ length: 10 }, (_, i) => R(i * 80, 0, 80, 330, i % 2 ? "#FFFFFF" : "#E08E79")),
+			P(pick(1.15), 90, 130, 620, 520, "mat", { ay: 0 }),
+			TF(c.title, 70, 690, 660, 110, 70, {
+				font: "quick",
+				weight: 700,
+				color: "#27505A",
+				align: "center"
+			}),
+			T(c.sub, 70, 805, 660, 40, {
+				font: "quick",
+				weight: 500,
+				size: 24,
+				color: "#3C7A86",
+				align: "center"
+			}),
+			...[
+				0,
+				1,
+				2,
+				3
+			].map((i) => S("wave", i * 210 - 20, 830, 215, "#3C7A86"))
+		]
+	}),
+	t({
+		id: "noi-da-qua",
+		name: "Những nơi nhà mình đã đi qua",
+		group: "Du lịch",
+		style: "travel",
+		mood: "Chồng bưu thiếp",
+		colors: ["kem", "đỏ"],
+		coverBg: "#EADFCB",
+		coverTex: "paper",
+		motifs: [
+			"postmark",
+			"pin",
+			"suitcase",
+			"boat"
+		],
+		rhythm: [
+			2,
+			2,
+			1,
+			3
+		],
+		pal: {
+			bg: "#F6F0E4",
+			accent: "#A9483D"
+		},
+		cover: (c) => [
+			P(c.best[2] ?? c.best[0], 140, 90, 560, 380, "stamp", { rot: 7 }),
+			P(c.best[1] ?? c.best[0], 90, 150, 580, 400, "stamp", { rot: -5 }),
+			P(c.best[0], 120, 230, 560, 400, "stamp", { rot: 1.5 }),
+			S("postmark", 520, 470, 220, "#A9483D", void 0, -12, .75),
+			TF(c.title, 70, 720, 660, 160, 60, {
+				font: "lora",
+				weight: 600,
+				italic: true,
+				color: "#4A3428",
+				lh: 1.2
+			}),
+			T(c.sub, 70, 890, 660, 40, {
+				font: "mono",
+				size: 18,
+				color: "#A9483D"
+			})
+		]
+	}),
+	t({
+		id: "passport",
+		name: "Travel Passport",
+		group: "Du lịch",
+		style: "travel",
+		mood: "Hộ chiếu ép kim",
+		colors: ["đỏ", "vàng"],
+		coverBg: "#6B2A2F",
+		coverTex: "linen",
+		pal: {
+			bg: "#F3ECDD",
+			bg2: "#E2D3BC",
+			accent: "#6B2A2F",
+			deep: "#3E4F5C"
+		},
+		fonts: {
+			d: "prata",
+			b: "mono",
+			h: "mono"
+		},
+		motifs: [
+			"postmark",
+			"plane",
+			"compass"
+		],
+		rhythm: [
+			1,
+			2,
+			3,
+			1
+		],
+		cover: (c, pick) => [
+			T("HỘ CHIẾU KỶ NIỆM", 80, 90, 640, 60, {
+				font: "prata",
+				size: 36,
+				ls: 5,
+				color: "#D8B878",
+				align: "center"
+			}),
+			S("compass", 260, 200, 280, "#D8B878", "#D8B878"),
+			TF(c.title, 90, 530, 620, 130, 50, {
+				font: "prata",
+				color: "#D8B878",
+				align: "center"
+			}),
+			P(pick(.78), 90, 710, 170, 218, "mat", { force: true }),
+			T([
+				c.names,
+				c.place,
+				c.dates
+			].filter(Boolean).join("\n"), 300, 730, 420, 180, {
+				font: "mono",
+				size: 19,
+				color: "#E7CFA0",
+				lh: 1.8
+			})
+		]
+	}),
+	t({
+		id: "tet",
+		name: "Tết nhà mình",
+		group: "Kỷ niệm",
+		style: "scrap",
+		mood: "Bao lì xì, cành đào",
+		colors: ["đỏ", "vàng"],
+		coverBg: "#A83232",
+		pal: {
+			bg: "#F6E3D3",
+			bg2: "#FFF6EA",
+			accent: "#A83232",
+			deep: "#C6963C",
+			ink: "#5B2420",
+			soft: "#8E5347"
+		},
+		fonts: {
+			d: "charm",
+			b: "lora",
+			h: "charm"
+		},
+		motifs: [
+			"peach",
+			"apricot",
+			"lantern",
+			"chung",
+			"lixi"
+		],
+		cover: (c, pick) => [
+			R(40, 40, 720, 920, void 0, {
+				stroke: "#E8C274",
+				sw: 3
+			}),
+			R(0, 0, 800, 210, "#8F2727"),
+			LINE(0, 208, 800, "#E8C274", 3),
+			P(pick(1), 215, 190, 370, 370, "circle", { force: true }),
+			R(205, 180, 390, 390, void 0, {
+				shape: "ellipse",
+				stroke: "#E8C274",
+				sw: 5
+			}),
+			S("branch", 500, 20, 280, "#F2B5B0", "#E8C274"),
+			S("branch", 34, 740, 220, "#F2B5B0", "#E8C274", 180),
+			S("lantern", 80, 40, 130, "#D94F3D", "#E8C274"),
+			TF(c.title, 130, 605, 540, 150, 86, {
+				font: "charm",
+				weight: 700,
+				color: "#F5DCA0",
+				align: "center",
+				lh: 1.3
+			}),
+			T(c.sub, 130, 770, 540, 40, {
+				font: "lora",
+				size: 24,
+				color: "#F5DCA0",
+				align: "center"
+			})
+		]
+	}),
+	t({
+		id: "christmas",
+		name: "Merry Christmas",
+		group: "Kỷ niệm",
+		style: "warm",
+		mood: "Quả châu treo cành thông",
+		colors: ["xanh", "đỏ"],
+		coverBg: "#24433A",
+		pal: {
+			bg: "#F4EFE6",
+			bg2: "#E4EAE2",
+			accent: "#B5473C",
+			ink: "#24433A",
+			soft: "#6F8078"
+		},
+		motifs: [
+			"snow",
+			"xmas",
+			"bell",
+			"gift"
+		],
+		rhythm: [
+			3,
+			2,
+			1,
+			4
+		],
+		cover: (c, pick) => [
+			...[
+				[
+					60,
+					90,
+					60
+				],
+				[
+					680,
+					160,
+					44
+				],
+				[
+					120,
+					520,
+					40
+				],
+				[
+					640,
+					600,
+					64
+				],
+				[
+					40,
+					760,
+					50
+				],
+				[
+					700,
+					820,
+					36
+				]
+			].map(([x, y, s]) => S("snow", x, y, s, "#DCE6E0", void 0, 0, .7)),
+			R(398, 0, 4, 170, G),
+			P(pick(1), 200, 200, 400, 400, "circle", { force: true }),
+			R(190, 190, 420, 420, void 0, {
+				shape: "ellipse",
+				stroke: G,
+				sw: 6
+			}),
+			R(370, 160, 60, 40, G, { radius: 6 }),
+			S("bow", 320, 70, 160, "#B5473C", "#8F342B"),
+			TF(c.title, 80, 690, 640, 150, 74, {
+				font: "playfair",
+				italic: true,
+				color: "#F5EDE3",
+				align: "center"
+			}),
+			T(c.sub, 80, 860, 640, 40, {
+				font: "lora",
+				size: 24,
+				color: G,
+				align: "center"
+			})
+		]
+	}),
+	t({
+		id: "year",
+		name: "A Year to Remember",
+		group: "Kỷ niệm",
+		style: "mag",
+		mood: "Bốn mùa, một con số",
+		colors: ["kem", "đỏ"],
+		coverBg: "#F6F2EC",
+		rhythm: [
+			4,
+			1,
+			3,
+			2,
+			1
+		],
+		cover: (c) => {
+			const y = (c.photos[c.photos.length - 1]?.takenAt || "").slice(0, 4) || "2026";
+			const q = [
+				0,
+				1,
+				2,
+				3
+			].map((k) => c.best[Math.floor((k + .5) / 4 * c.best.length)]);
+			return [
+				T(y.slice(0, 2), 40, 20, 560, 380, {
+					font: "yeseva",
+					size: 330,
+					color: "#B65A44",
+					lh: 1.05
+				}),
+				T(y.slice(2), 200, 610, 560, 380, {
+					font: "yeseva",
+					size: 330,
+					color: "#38443B",
+					lh: 1.05,
+					align: "right"
+				}),
+				...q.map((p, k) => P(p, 50 + k * 178, 400, 166, 230, "none", { force: true })),
+				TF(c.title, 545, 90, 215, 250, 38, {
+					font: "viet",
+					weight: 600,
+					color: "#292724",
+					lh: 1.25
+				}),
+				T(c.sub, 50, 900, 300, 60, {
+					size: 18,
+					weight: 600,
+					color: "#6E675F"
+				})
+			];
+		}
+	}),
+	t({
+		id: "nam-xua",
+		name: "Ngày này năm xưa",
+		group: "Kỷ niệm",
+		style: "film",
+		mood: "Tờ lịch bóc",
+		colors: ["đỏ", "trắng"],
+		coverBg: "#D9CDB8",
+		coverTex: "paper",
+		pal: { accent: "#B23A2E" },
+		rhythm: [
+			1,
+			2,
+			1,
+			3
+		],
+		cover: (c, pick) => {
+			const d = c.photos[0]?.takenAt || "";
+			return [
+				R(110, 80, 580, 850, "#8A7A64", {
+					rot: 1.5,
+					opacity: .35
+				}),
+				R(100, 70, 600, 850, "#FFFDF8"),
+				R(100, 70, 600, 110, "#B23A2E"),
+				...[
+					0,
+					1,
+					2,
+					3,
+					4
+				].map((i) => R(170 + i * 110, 52, 14, 46, "#4B4036", { radius: 7 })),
+				T(d ? `THÁNG ${Number(d.slice(5, 7))}` : "KỶ NIỆM", 100, 112, 600, 50, {
+					font: "oswald",
+					size: 34,
+					ls: 6,
+					color: "#fff",
+					align: "center"
+				}),
+				T(d ? String(Number(d.slice(8, 10))) : "♥", 100, 180, 600, 250, {
+					font: "yeseva",
+					size: 220,
+					color: "#B23A2E",
+					align: "center",
+					lh: 1.1
+				}),
+				P(pick(1.5), 150, 440, 500, 300, "none", {}),
+				TF(c.title, 130, 765, 540, 80, 40, {
+					font: "lora",
+					weight: 600,
+					color: "#3A2C22",
+					align: "center"
+				}),
+				T(c.sub, 130, 855, 540, 40, {
+					font: "mono",
+					size: 18,
+					color: "#7D6A55",
+					align: "center"
+				})
+			];
+		}
+	}),
+	t({
+		id: "legacy",
+		name: "Our Family Legacy",
+		group: "Kỷ niệm",
+		style: "luxe",
+		mood: "Gia phả bằng hình ảnh",
+		colors: ["xanh", "vàng"],
+		coverBg: "#2C3A33",
+		coverTex: "linen",
+		pal: {
+			bg: "#F6F1E6",
+			bg2: "#E9E0CD",
+			accent: "#A8894F",
+			ink: "#2C3A33"
+		},
+		fonts: {
+			d: "prata",
+			h: "charm"
+		},
+		motifs: ["tree"],
+		rhythm: [
+			1,
+			2,
+			3,
+			1,
+			4
+		],
+		cover: (c, pick) => [
+			R(40, 40, 720, 920, void 0, {
+				stroke: "#C9A968",
+				sw: 3
+			}),
+			R(56, 56, 688, 888, void 0, {
+				stroke: "#C9A968",
+				sw: 1
+			}),
+			...[
+				[56, 56],
+				[704, 56],
+				[56, 904],
+				[704, 904]
+			].map(([x, y]) => S("flower", x, y, 40, "#C9A968", "#2C3A33")),
+			P(pick(.8), 250, 130, 300, 390, "circle", { force: true }),
+			R(238, 118, 324, 414, void 0, {
+				shape: "ellipse",
+				stroke: "#C9A968",
+				sw: 3
+			}),
+			S("tree", 345, 560, 110, "#C9A968", "#C9A968"),
+			TF(c.title, 100, 690, 600, 130, 52, {
+				font: "prata",
+				color: "#E4CC96",
+				align: "center"
+			}),
+			T(c.sub, 100, 845, 600, 40, {
+				font: "cormorant",
+				size: 26,
+				ls: 3,
+				color: "#C9A968",
+				align: "center"
+			})
+		]
+	})
+];
+Object.fromEntries(TEMPLATES.map((x) => [x.id, x]));
+[...new Set(TEMPLATES.flatMap((x) => x.colors))];
+// src/themes/suggest.ts
+/** Chấm điểm mẫu theo chính bộ ảnh: chủ đề, tuổi, địa điểm, hướng ảnh. */
+function suggestTemplates(a, photos) {
+	const t = (a.title + " " + a.tags.join(" ") + " " + (a.place ?? "")).toLowerCase(), u = plain(t), land = photos.filter((p) => ratio(p) > 1.1).length / Math.max(1, photos.length);
+	const has = (r) => r.test(t) || r.test(u);
+	return TEMPLATES.map((x) => {
+		let s = 0;
+		if (a.childId && x.group === "Em bé") s += 5;
+		if (a.childId && x.id === "khon-lon") s += 1;
+		if (!a.childId && /\bbe [a-z]/.test(u) && x.group === "Em bé") s += 4;
+		if (has(/cưới|chung đôi|wedding|dam cuoi|cuoi hoi|an hoi/) && x.group === "Tình yêu") s += 5;
+		if (has(/tình|yêu|hẹn|tinh yeu/) && x.group === "Tình yêu") s += 3;
+		if ((a.place || has(/du lịch|chuyến|biển|núi/) || TRAVEL.test(u)) && x.group === "Du lịch") s += 4;
+		if (has(/tết|\btet\b/) && x.id === "tet") s += 9;
+		if (has(/giáng sinh|giang sinh|noel|christmas/) && x.id === "christmas") s += 9;
+		if (has(/sinh nhật|sinh nhat|birthday/) && x.id === "first-birthday") s += 7;
+		if (has(/biển|hè|summer|\bbien\b/) && x.id === "summer") s += 4;
+		if (has(/nội|ngoại|gia đình|nhà|ben noi|ben ngoai|gia dinh/) && x.group === "Gia đình") s += 3;
+		if (has(/tổng kết|năm/) && x.id === "year") s += 3;
+		if (land > .6 && [
+			"cinema",
+			"travel",
+			"mag"
+		].includes(x.style)) s += 1;
+		if (land < .4 && [
+			"white",
+			"wedding",
+			"baby"
+		].includes(x.style)) s += 1;
+		if (x.group === "Gia đình") s += .5;
+		return {
+			id: x.id,
+			s
+		};
+	}).sort((p, q) => q.s - p.s).slice(0, 3).map((x) => x.id);
+}
+export { SOURCE_LABEL, TRAVEL, addDays, albumFolder, childFor, clusterEvents, dHash, dateFromFolder, dateFromText, epochToLocal, fmtDate, fmtRange, hamming, minutesBetween, parseExifDate, parseOffset, plain, readExif, resolveTaken, sha256Hex, similarGroups, suggestCover, suggestTemplates, tagsFor, tidyName, todayYmd, validYmd, writeFromTemplate, ymd };

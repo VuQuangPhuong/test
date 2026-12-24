@@ -4,3 +4,5 @@ export * from '../src/core/hash';
 export { clusterEvents, suggestCover } from '../src/core/events';
 export { writeFromTemplate } from '../src/core/writer';
 export { readExif } from '../src/core/exif';
+export * from '../src/core/folderAlbum';
+export { suggestTemplates } from '../src/themes/suggest';

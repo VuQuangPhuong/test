@@ -7,6 +7,9 @@ import { insertOrder } from '@/core/order';
 import { buildSlides, CINE_DEFAULT, dedupe } from '@/core/playlist';
 import { mergeRemote, toLocal, toServer } from '@/data/mapping';
 import { writeFromTemplate } from '@/core/writer';
+import { albumFolder, childFor, tidyName } from '@/core/folderAlbum';
+import { suggestTemplates } from '@/themes/suggest';
+import { TEMPLATE } from '@/themes/templates';
 import { ph } from './util';
 
 describe('ngày chụp', () => {
@@ -79,6 +82,13 @@ describe('trình chiếu', () => {
     expect(buildSlides([v(1), v(2)], { ...CINE_DEFAULT, portrait: 'two' }, false)).toHaveLength(2);
     const many = Array.from({ length: 200 }, (_, i) => h(i)), m = buildSlides(many, { ...CINE_DEFAULT, sec: 5, minutes: 1 }, true); expect(m).toHaveLength(12);
   });
+});
+
+describe('thư mục thành album', () => {
+  it.each([['2025-02 Da Lat', 'Da Lat'], ['02_GIA-DINH-DAM-CUOI', 'Gia Dinh Dam Cuoi'], ['BE NAMI', 'Be Nami'], ['20240810', 'Ngày 10.08.2024'], ['Hinh Anh Be Nami', 'Hinh Anh Be Nami'], ['2024', '2024'], ['03 - Sinh nhật', 'Sinh nhật'], ['30 ngày tuổi', '30 ngày tuổi']])('%s → %s', (a, b) => expect(tidyName(a)).toBe(b));
+  it('bỏ qua tên thư mục chung chung', () => { expect(albumFolder(['VTP', 'BE NAMI', 'DCIM', '100HONOR'])).toEqual(['VTP', 'BE NAMI']); expect(albumFolder(['Camera'])).toEqual(['Camera']); });
+  it('gắn hồ sơ con khi khớp đúng tên', () => { const k = [{ name: 'Nami' }, { name: 'An' }]; expect(childFor('Hinh Anh Be Nami', k)?.name).toBe('Nami'); expect(childFor('Hinh anh Nha Trang', k)).toBeUndefined(); });
+  it('chọn mẫu theo tên không dấu', () => { const t = (title: string) => TEMPLATE[suggestTemplates({ title, tags: [], childId: null } as never, [])[0]!]!; expect(t('Dam Cuoi').group).toBe('Tình yêu'); expect(t('Be Nami').group).toBe('Em bé'); expect(t('Da Lat').group).toBe('Du lịch'); expect(t('Tet 2025').id).toBe('tet'); });
 });
 
 describe('đồng bộ', () => {

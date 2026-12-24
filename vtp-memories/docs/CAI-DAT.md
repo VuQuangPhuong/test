@@ -31,16 +31,21 @@ Mở địa chỉ trang của gia đình trên từng máy rồi làm theo phầ
 Trình duyệt không chạy nền sau khi đóng, nên cần một chương trình nhỏ. Chương trình **chỉ đọc** thư mục bạn chỉ định.
 
 1. Cài Node.js bản LTS từ nodejs.org.
-2. Chép thư mục `tools/sync-agent` về máy.
-3. Chuột phải `install.ps1` → Run with PowerShell, làm theo câu hỏi.
+2. Trong thư mục mã nguồn, mở `tools/sync-agent` và **bấm đúp `CAI-DAT.cmd`**.
+3. Đăng nhập, rồi dán đường dẫn các thư mục ảnh. `D:\VTP_MEMORIES` được thêm sẵn nếu có.
 
-Nếu Windows chặn script, mở PowerShell trong thư mục đó:
+Từ đó chỉ cần chép ảnh vào thư mục. Agent tự làm phần còn lại:
 
-```bash
-powershell -ExecutionPolicy Bypass -File .\install.ps1
-```
+- **Mỗi thư mục con thành một album.** Tên lấy từ thư mục, bỏ số thứ tự và ngày ở đầu. Thư mục tên chung chung như `DCIM`, `Camera`, `100HONOR` thì lấy tên thư mục cha.
+- **Tự chọn mẫu** theo tên: "Dam Cuoi" ra mẫu cưới, "Da Lat" ra mẫu du lịch, "Be …" ra mẫu em bé. Trang sách tự dàn khi bạn mở album.
+- **Thư mục có tên con** (đã nhập trong hồ sơ) đi thẳng vào album hành trình của con.
+- **Bạn đổi tên album thì cứ đổi**, ảnh mới vẫn vào đúng chỗ. Album đã xóa không tự mọc lại.
+- **Album mới luôn "Chỉ mình tôi".** Muốn người thân xem thì bạn mở quyền.
+- **Xóa ảnh trong thư mục không xóa ảnh trên web**, và ngược lại.
 
-Mật khẩu không được lưu; phiên đăng nhập nằm ở `%LOCALAPPDATA%\VTP Sync`. Xem nhật ký ở `agent.log` trong cùng thư mục. Gỡ bằng `uninstall.ps1`. Nên tạo riêng một tài khoản quyền "Được cập nhật" cho Agent thay vì dùng tài khoản chủ sở hữu.
+Mật khẩu không được lưu; phiên đăng nhập nằm ở `%LOCALAPPDATA%\VTP Sync`, nhật ký ở `agent.log` trong cùng thư mục. Thêm thư mục sau này: bấm đúp `CAI-DAT.cmd` lần nữa. Gỡ bằng `uninstall.ps1`.
+
+Trên máy công ty, chính sách của bộ phận IT có thể chặn tác vụ chạy nền.
 
 ## iPhone và iPad
 

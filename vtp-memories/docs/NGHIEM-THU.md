@@ -46,7 +46,7 @@ Hiệu năng đo trên máy kiểm thử: 20.000 ảnh mở trong 0,8 giây; 100
 | Tên và ngày sinh của con | Không ghi vào mã nguồn vì repo công khai. Nhập lúc khởi tạo; mẫu số 10 tự lấy tên |
 | Quét VTP_MEMORIES | Công cụ đã xong, **chưa có thư mục thật** để chạy |
 | AI viết nhật ký | Đã thử với dịch vụ giả lập. **Chưa gọi AI thật** vì chưa có khóa, nên chưa đánh giá được văn phong |
-| Sync Agent | Đã thử trên Linux. Script cài đặt PowerShell **chưa chạy trên Windows** |
+| Sync Agent | Đã thử trên Linux, gồm tự tạo album, chọn mẫu, nhớ album đã đổi tên. Script cài đặt đã chạy bằng PowerShell 7 với phần đăng ký tác vụ nền giả lập; **chưa chạy trên Windows** |
 | Video | Nhập, xem, trình chiếu được; chưa nén, chưa chuyển mã, không đưa vào photobook. Đã thử với video ngắn tự tạo, chưa thử MP4/MOV H.264, HEVC từ điện thoại |
 | Tách album | Tạo album mới từ ảnh đã chọn; chưa tự tách theo ngày |
 | Bản đồ | Vẽ điểm theo GPS ngay trên máy, không có nền bản đồ |
