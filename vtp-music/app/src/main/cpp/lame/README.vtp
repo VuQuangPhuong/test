@@ -1,0 +1,2 @@
+LAME 3.100 (libmp3lame), nguyên bản, chưa sửa đổi. Nguồn: https://sourceforge.net/projects/lame/files/lame/3.100/
+Giấy phép LGPL v2, xem COPYING. Biên dịch thành thư viện động riêng (libvtplame.so).

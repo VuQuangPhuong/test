@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!-- Thư viện không tự đồng bộ lên đám mây; chỉ chuyển trực tiếp khi đổi điện thoại. -->
+    <cloud-backup><exclude domain="root" /><exclude domain="file" /><exclude domain="database" /><exclude domain="sharedpref" /></cloud-backup>
+    <device-transfer><exclude domain="file" path="work" /></device-transfer>
+</data-extraction-rules>
