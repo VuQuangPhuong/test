@@ -66,10 +66,14 @@ class PlayerConnection @Inject constructor(@ApplicationContext private val conte
             }
         }
         _state.value = PlayerState(
-            p.currentMediaItem?.mediaId?.toLongOrNull(), p.isPlaying, p.playbackState == Player.STATE_BUFFERING && p.playWhenReady, p.shuffleModeEnabled, p.repeatMode,
+            p.currentMediaItem?.mediaId?.toLongOrNull(), active(p), p.playbackState == Player.STATE_BUFFERING && p.playWhenReady, p.shuffleModeEnabled, p.repeatMode,
             if (queue == old.queue) old.queue else queue, p.currentMediaItemIndex, p.duration.takeIf { it > 0 } ?: 0,
         )
     }
+
+    /** Đang phát hoặc đang đệm để phát. Không dùng isPlaying: nó tạm thời là false ngay sau khi tua, khiến nút Tạm dừng bị hiểu thành Phát. */
+    private fun active(p: Player) = p.playWhenReady && p.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
+        (p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_BUFFERING)
 
     val position: Long get() = controller?.currentPosition ?: 0
 
@@ -84,7 +88,7 @@ class PlayerConnection @Inject constructor(@ApplicationContext private val conte
         it.setMediaItems(songs.map(::item), start, 0); it.prepare(); it.play()
     }
 
-    fun toggle() = run { if (it.isPlaying) it.pause() else { if (it.playbackState == Player.STATE_IDLE) it.prepare(); if (it.playbackState == Player.STATE_ENDED) it.seekToDefaultPosition(it.currentMediaItemIndex); it.play() } }
+    fun toggle() = run { if (active(it)) it.pause() else { if (it.playbackState == Player.STATE_IDLE) it.prepare(); if (it.playbackState == Player.STATE_ENDED) it.seekToDefaultPosition(it.currentMediaItemIndex); it.play() } }
     fun next() = run { it.seekToNextMediaItem(); it.play() }
     fun previous() = run { it.seekToPrevious() }
     fun seek(ms: Long) = run { it.seekTo(ms) }

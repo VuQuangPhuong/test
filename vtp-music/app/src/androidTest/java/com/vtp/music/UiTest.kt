@@ -67,9 +67,10 @@ class UiTest {
     }
 
     @Test fun nhap_link_sai_khong_lam_hong_ung_dung() {
+        val before = runBlocking { e.tasks().allNow().size }
         ActivityScenario.launch<MainActivity>(intent()).use {
             wait("Dán link bài hát hoặc file nhạc"); rule.onNodeWithText("Dán link bài hát hoặc file nhạc").performTextInput("abc xyz"); rule.onNodeWithText("Phân tích").performClick()
-            wait("Đường dẫn chưa đúng. Link cần bắt đầu bằng http:// hoặc https://"); assertTrue(runBlocking { e.tasks().allNow().isEmpty() })
+            wait("Đường dẫn chưa đúng. Link cần bắt đầu bằng http:// hoặc https://"); assertEquals(before, runBlocking { e.tasks().allNow().size })
         }
     }
 }

@@ -15,7 +15,18 @@ object Links {
 
     /** Văn bản chia sẻ thường kèm tiêu đề; lấy URL đầu tiên và bỏ dấu câu dính ở cuối. */
     fun extract(text: String): String? =
-        url.find(text)?.value?.trimEnd('.', ',', ';', '!', '?', ')', ']', '}', '…')?.takeIf { host(it) != null }
+        url.find(text)?.value?.let(::trimTail)?.takeIf { host(it) != null }
+
+    /** Chỉ bỏ ngoặc đóng khi nó không có ngoặc mở tương ứng trong URL, ví dụ ".../Bai_hat_(ban_goc)" được giữ nguyên. */
+    private fun trimTail(link: String): String {
+        var s = link
+        while (s.isNotEmpty()) {
+            val c = s.last()
+            val open = when (c) { ')' -> '('; ']' -> '['; '}' -> '{'; else -> null }
+            s = if (c in ".,;!?…" || (open != null && s.count { it == c } > s.count { it == open })) s.dropLast(1) else return s
+        }
+        return s
+    }
 
     private fun uri(link: String): URI? = runCatching { URI(link.replace(" ", "%20").replace("|", "%7C").replace("[", "%5B").replace("]", "%5D")) }.getOrNull()
 

@@ -59,7 +59,7 @@ class PlaybackTest {
         assertTrue("phổ sóng âm phải có dữ liệu thật", e.levels().bars.any { it > 0.2f }); e.levels().watchers.decrementAndGet()
         ui { p.seek(4500) }; until("tự chuyển bài 2") { p.state.value.songId == songs[1].id && p.state.value.isPlaying }
         ui { p.previous() }; ui { p.toggle() }; until("tạm dừng") { !p.state.value.isPlaying }
-        val a = pos(); delay(700); assertEquals(a, pos())
+        delay(800); val a = pos(); delay(700); assertEquals(a, pos())
         assertTrue(e.music().song(songs[0].id)!!.lastPlayed > 0)
         ui { p.play(songs, 0) }; until("đếm lượt nghe sau nửa bài") { e.music().song(songs[0].id)!!.playCount > 0 }
     }
@@ -76,7 +76,7 @@ class PlaybackTest {
     @Test fun crossfade_chuyen_bai_som_va_phat_tiep() = runBlocking {
         e.settings().update { it.copy(crossfadeSec = 2) }; delay(500)
         start()
-        var last = 0L; until("chuyển bài bằng crossfade") { if (p.state.value.songId == songs[0].id) last = pos(); p.state.value.songId == songs[1].id }
+        var last = 0L; until("chuyển bài bằng crossfade") { if (p.state.value.songId == songs[0].id) last = maxOf(last, pos()); p.state.value.songId == songs[1].id }
         assertTrue("phải chuyển trước khi hết bài, tại $last ms", last in 3000..5400)
         until("bài sau vẫn phát sau khi hòa âm xong") { p.state.value.songId == songs[1].id && pos() > 2300 && p.state.value.isPlaying }
     }

@@ -24,6 +24,7 @@ class LinksTest {
     @Test fun tach_link_khoi_van_ban_chia_se() {
         assertEquals("https://youtu.be/dQw4w9WgXcQ", Links.extract("Nghe bài này nhé: https://youtu.be/dQw4w9WgXcQ."))
         assertEquals("https://a.vn/b.mp3", Links.extract("(https://a.vn/b.mp3)"))
+        assertEquals("https://a.vn/Bai_(goc)", Links.extract("xem https://a.vn/Bai_(goc)!"))
     }
     @Test fun khoa_chong_trung_bo_tham_so_theo_doi_va_fragment() {
         assertEquals(Links.key("https://A.vn/n.mp3"), Links.key("https://a.vn:443/n.mp3?utm_source=x#t=1")); assertNotEquals(Links.key("https://a.vn/n?id=1"), Links.key("https://a.vn/n?id=2"))

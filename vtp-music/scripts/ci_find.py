@@ -1,5 +1,8 @@
 """In tọa độ tâm của phần tử có text hoặc content-desc khớp, từ file uiautomator dump."""
 import re, sys, xml.etree.ElementTree as E
+if sys.argv[2] == "--list":
+    print([n.get("text") or n.get("content-desc") for n in E.parse(sys.argv[1]).iter("node") if n.get("text") or n.get("content-desc")])
+    sys.exit()
 best = None
 for n in E.parse(sys.argv[1]).iter("node"):
     if sys.argv[2] in (n.get("text"), n.get("content-desc")):
