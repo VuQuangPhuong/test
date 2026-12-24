@@ -56,6 +56,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
@@ -64,6 +65,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -75,7 +77,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -178,7 +180,8 @@ fun NowPlaying(app: App) {
     val tint = coverColor(song)
     BackHandler { app.showPlayer(false) }
     val duration = if (st.durationMs > 0) st.durationMs else song.durationMs
-    Box(Modifier.fillMaxSize().background(bg).background(Brush.verticalGradient(0f to tint.copy(alpha = 0.55f), 0.55f to tint.copy(alpha = 0.12f), 1f to bg)).pointerInput(Unit) {
+    // Màn hình này nằm ngoài Scaffold nên phải tự đặt màu chữ và biểu tượng.
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { Box(Modifier.fillMaxSize().background(bg).background(Brush.verticalGradient(0f to tint.copy(alpha = 0.55f), 0.55f to tint.copy(alpha = 0.12f), 1f to bg)).pointerInput(Unit) {
         var dy = 0f
         detectVerticalDragGestures({ dy = 0f }, { if (dy > 220) app.showPlayer(false) }) { _, d -> dy += d }
     }) {
@@ -189,7 +192,7 @@ fun NowPlaying(app: App) {
                 IconButton({ app.edit(song) }) { Icon(Icons.Rounded.Edit, s(R.string.edit_info)) }
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Cover(song.cover(), null, Modifier.fillMaxHeight(0.94f).aspectRatio(1f, matchHeightConstraintsFirst = true).shadow(24.dp, RoundedCornerShape(24.dp)), RoundedCornerShape(24.dp), 96.dp)
+                Cover(song.cover(), null, Modifier.padding(vertical = 8.dp).aspectRatio(1f).shadow(24.dp, RoundedCornerShape(24.dp)), RoundedCornerShape(24.dp), 96.dp)
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -224,7 +227,7 @@ fun NowPlaying(app: App) {
                 Tool(Icons.AutoMirrored.Rounded.QueueMusic, s(R.string.queue)) { sheet = "queue" }
             }
         }
-    }
+    } }
     when (sheet) {
         "sleep" -> SleepSheet(vm) { sheet = "" }
         "lyrics" -> LyricsSheet(vm, song, st.isPlaying) { sheet = "" }
@@ -247,7 +250,7 @@ private fun Waves(levels: Levels, playing: Boolean, modifier: Modifier) {
     DisposableEffect(Unit) { levels.watchers.incrementAndGet(); onDispose { levels.watchers.decrementAndGet() } }
     LaunchedEffect(playing) {
         var rest = 0
-        while (playing || rest++ < 60) withFrameNanos { t ->
+        while (playing || rest++ < 60) withInfiniteAnimationFrameNanos { t ->
             val b = levels.bars
             for (i in shown.indices) { val v = if (playing) b[i] else 0f; shown[i] += (v - shown[i]) * if (v > shown[i]) 0.45f else 0.12f }
             frame = t

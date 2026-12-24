@@ -1,6 +1,11 @@
 package com.vtp.music
 
 import android.net.Uri
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -17,6 +22,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -24,6 +30,7 @@ import java.io.File
 /** Phát nhạc thật qua PlaybackService, ExoPlayer và chuỗi DSP. */
 @RunWith(AndroidJUnit4::class)
 class PlaybackTest {
+    @get:Rule val rule = createEmptyComposeRule()
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val app = inst.targetContext
     private val e = entry()
@@ -97,6 +104,26 @@ class PlaybackTest {
         ui { p.toggle() }; until("tạm dừng") { !p.state.value.isPlaying }
         until("lưu hàng đợi") { e.settings().queue().ids == listOf(songs[1].id, songs[2].id, songs[0].id) }
         ui { p.remove(2) }; until("bỏ bài") { p.state.value.queue.size == 2 }
+    }
+
+    @Test fun man_hinh_dang_nghe_du_nut() = runBlocking {
+        e.library().setLyrics(songs[0].id, "[00:00.50]Dòng lời thứ nhất\n[00:03.00]Dòng lời thứ hai")
+        ui { p.play(songs, 0) }; until("phát") { p.state.value.isPlaying }; ui { p.cycleRepeat() }; ui { p.cycleRepeat() }
+        activity.onActivity { it.startActivity(android.content.Intent(it, MainActivity::class.java).setAction(MainActivity.ACTION_PLAYER)) }
+        for (label in listOf("Bài trước", "Bài tiếp", "Yêu thích", "Lặp lại một bài", "Ngẫu nhiên", "Sửa thông tin bài hát")) rule.waitUntil(20_000) { rule.onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty() }
+        shot("dang-nghe")
+        for ((tool, expect) in listOf("Hẹn giờ" to "Khi hết bài hiện tại", "Lời bài hát" to "Dòng lời thứ nhất", "Danh sách chờ" to "Danh sách chờ (3)")) {
+            rule.onNodeWithText(tool).performClick(); rule.waitUntil(20_000) { rule.onAllNodesWithText(expect).fetchSemanticsNodes().isNotEmpty() }; shot("sheet-" + tool.length)
+            inst.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); rule.waitUntil(20_000) { rule.onAllNodesWithText(expect).fetchSemanticsNodes().isEmpty() }
+        }
+        rule.onNodeWithText("Equalizer").performClick(); rule.waitUntil(20_000) { rule.onAllNodesWithText("Bolero").fetchSemanticsNodes().isNotEmpty() || rule.onAllNodesWithText("Bass Boost").fetchSemanticsNodes().isNotEmpty() }; shot("equalizer")
+        ui { p.cycleRepeat() }
+    }
+
+    private fun shot(name: String) {
+        rule.waitForIdle(); Thread.sleep(900)
+        val dir = File(app.getExternalFilesDir(null), "shots").apply { mkdirs() }
+        inst.uiAutomation.takeScreenshot()?.let { b -> File(dir, "$name.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
     }
 
     @Test fun m3u_va_sao_luu() = runBlocking {

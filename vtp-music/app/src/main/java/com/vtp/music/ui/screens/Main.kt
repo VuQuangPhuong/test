@@ -282,7 +282,8 @@ fun SavedLinksScreen(app: App, onBack: () -> Unit) {
 fun FormatPicker(app: App, modifier: Modifier = Modifier) = Column(modifier) {
     val cur = app.prefs.format
     Text(s(R.string.output_format), style = MaterialTheme.typography.titleSmall)
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(OutputFormat.entries) { f -> FilterChip(f == cur, { app.settings.format(f) }, { Text(if (f == OutputFormat.ORIGINAL) s(R.string.format_original) else f.label) }) } }
+    val list = androidx.compose.foundation.lazy.rememberLazyListState((cur.ordinal - 1).coerceAtLeast(0))
+    LazyRow(state = list, horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(OutputFormat.entries) { f -> FilterChip(f == cur, { app.settings.format(f) }, { Text(if (f == OutputFormat.ORIGINAL) s(R.string.format_original) else f.label) }) } }
     Text(s(if (cur == OutputFormat.ORIGINAL) R.string.format_original_note else R.string.format_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

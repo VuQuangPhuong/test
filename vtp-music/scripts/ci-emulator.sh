@@ -46,7 +46,7 @@ for _ in range(600): w.writeframesraw(one)
 w.close()
 P
 echo "<html>trang web</html>" > "$WWW/trang.html"
-python3 -m http.server 8000 --directory "$WWW" >/dev/null 2>&1 & WEB=$!
+python3 scripts/ci_server.py "$WWW" $OUT/server.log & WEB=$!
 URL=http://10.0.2.2:8000
 
 echo "::group::Kịch bản người dùng (bản release)"
@@ -69,9 +69,10 @@ offline; sleep 5; share "$URL/hai.mp3"; sleep 5; shot 04-mat-mang
 check "3. Nhận link khi mất mạng: xếp hàng, chưa tải" "count 1"
 online; check "3b. Có mạng trở lại thì tự tải" "wait_for 150 'count 2'"
 
-share "$URL/B%C3%A0i%20d%C3%A0i%2010%20ph%C3%BAt.wav"; sleep 1.5; offline; sleep 6
+share "$URL/B%C3%A0i%20d%C3%A0i%2010%20ph%C3%BAt.wav"; sleep 6; offline; sleep 6
 check "9. Mất mạng giữa chừng: chưa có file dở dang trong thư viện" "count 2"
 online; check "9b. Có mạng thì tải tiếp và chuyển đổi 10 phút âm thanh" "T0=\$SECONDS; wait_for 420 'count 3'; R=\$?; echo \"  mất \$((SECONDS-T0)) giây\"; [ \$R = 0 ]"
+check "9c. Tải nối tiếp từ chỗ dừng, không tải lại từ đầu" "grep wav $OUT/server.log | grep -qE 'từ=[1-9][0-9]{5,}'"; cat $OUT/server.log
 adb pull "$MUSIC" $OUT/ >/dev/null 2>&1; for f in "$OUT/VTP Music"/*; do echo "$(basename "$f")"; ffprobe -v error -show_entries format=duration,bit_rate:format_tags=title,artist -of compact "$f"; done | tee -a $OUT/e2e.txt
 sleep 4
 
