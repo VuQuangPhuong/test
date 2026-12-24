@@ -19,5 +19,5 @@ export function useMedia(photoId: string | null | undefined, variant: Variant): 
 }
 export function Img({ id, v = 'preview', alt = '', className, style, eager }: { id: string | null | undefined; v?: Variant; alt?: string; className?: string; style?: React.CSSProperties; eager?: boolean }) {
   const url = useMedia(id, v);
-  return url ? <img src={url} alt={alt} className={className} style={style} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <div className={className} style={{ background: 'var(--line)', ...style }} aria-hidden />;
+  return url ? <img crossOrigin={url.startsWith("http") ? "anonymous" : undefined} src={url} alt={alt} className={className} style={style} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <div className={className} style={{ background: 'var(--line)', ...style }} aria-hidden />;
 }

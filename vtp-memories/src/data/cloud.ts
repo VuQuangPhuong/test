@@ -316,3 +316,4 @@ export async function purgeRemote(now = Date.now()) {
   for (const p of data ?? []) { await store.remove(p.id as string); await c.from('album_photos').delete().eq('photo_id', p.id); await c.from('photo_meta').delete().eq('id', p.id); await c.from('photos').delete().eq('id', p.id); }
   for (const t of ['albums', 'letters', 'milestones', 'events']) await c.from(t).delete().lt('deleted_at', limit);
 }
+export const getStorageUsage = async () => (store && navigator.onLine ? store.usage().catch(() => null) : null);

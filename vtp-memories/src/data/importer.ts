@@ -81,15 +81,15 @@ const dms = (v: unknown, ref: unknown): number | null => {
   return Number.isFinite(x) ? (ref === 'S' || ref === 'W' ? -x : x) : null;
 };
 
+const isVideo = (f: File) => VID.test(f.name) || f.type.startsWith('video/');
+export const processAny = async (f: File): Promise<Processed & { duration?: number; created?: string | null }> => (isVideo(f) ? processVideo(f) : processImage(f, isHeic(f) ? await heicToJpeg(f) : undefined));
+
 /** Hai bản giống hệt nhau trong cùng một lượt nhập cũng chỉ tạo một ảnh. */
 const claimed = new Map<string, Promise<unknown>>();
 /** Nhập một file. File gốc giữ nguyên từng byte. */
 export async function importOne(inc: Incoming, opts: ImportOpts): Promise<{ state: 'done' | 'duplicate'; photo: Photo }> {
   const { file } = inc;
-  const video = VID.test(file.name) || file.type.startsWith('video/');
-  let created: string | null = null, duration: number | null = null, r: Processed;
-  if (video) { const v = await processVideo(file); r = v; created = v.created; duration = v.duration; }
-  else r = await processImage(file, isHeic(file) ? await heicToJpeg(file) : undefined);
+  const video = isVideo(file), r = await processAny(file), created = r.created ?? null, duration = r.duration ?? null;
   let release = () => {};
   while (claimed.has(r.sha256)) await claimed.get(r.sha256);
   claimed.set(r.sha256, new Promise<void>((ok) => { release = ok; }));

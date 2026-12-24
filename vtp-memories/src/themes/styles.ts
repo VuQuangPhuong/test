@@ -202,7 +202,7 @@ const scrap: StyleDef = {
       const [x, y, w, r] = st[k]!;
       const rr = ratio(p), pw = rr >= 1 ? w : w * 0.86;
       const inner = pw * 0.9, h = inner / rr + pw * 0.05 + pw * 0.17;
-      const e = P(p, x, y, pw, Math.min(h, ps.length === 1 ? 760 : 470), 'polaroid', { rot: r });
+      const e = P(p, x, y, pw, Math.min(h, ps.length === 1 ? 760 : Math.min(470, 905 - y)), 'polaroid', { rot: r });
       els.push(e, TAPE(e.x + e.w / 2 - 60, e.y - 14, 120, tapes[(k + i) % 4]!, r + (k % 2 ? 4 : -3)));
     });
     return page('photos', i % 2 ? c.pal.bg2 : c.pal.bg, i % 2 ? 'paper' : 'kraft', [...els, T(uniq(ps).replace('\n', ' – '), 60, 922, 600, 50, { font: c.fonts.b, size: 30, color: c.pal.ink, rot: -1 }), S(mot(c, i), 670, 880, 84, c.pal.accent, c.pal.bg2, 12), ps.length < 3 && S(mot(c, i + 1), 40 + (i % 2) * 540, ps.length === 2 ? (i % 2 ? 110 : 640) : 830, 110, c.pal.deep, c.pal.bg2, -14)]);

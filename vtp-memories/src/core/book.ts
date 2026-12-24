@@ -5,7 +5,7 @@ import { fmtDate, fmtRange, ymd } from './dates';
 import { pickBest, suggestCover } from './events';
 import { lookOf } from '@/themes/templates';
 import { type BookCtx, page } from '@/themes/styles';
-import { LINE, P, R, T, TF, visible } from '@/themes/kit';
+import { LINE, P, R, S, T, TF, visible } from '@/themes/kit';
 
 export interface StoryEvent { id: string; title: string; confirmed: boolean; place?: string; note?: string; startAt: string }
 export interface BookInput {
@@ -133,9 +133,11 @@ export function yearPage(c: BookCtx): BookPage {
   ]);
 }
 
-/** Trang trắng cân nhịp để bìa sau luôn nằm riêng (số trang chẵn). */
+/** Trang lặng: một họa tiết nhỏ giữa khoảng trắng, dùng để giữ đúng cặp trang. */
+const quiet = (c: BookCtx) => page('blank', c.pal.bg2, 'none', [S(c.motifs[0]!, 355, 440, 90, c.pal.accent, c.pal.bg, 0, 0.75)]);
+/** Trang lặng cân nhịp để bìa sau luôn nằm riêng (số trang chẵn). */
 function balance(pages: BookPage[], c: BookCtx) {
-  if ((pages.length + 1) % 2 === 1) pages.splice(pages.length - 1, 0, page('blank', c.pal.bg2, 'none', []));
+  if ((pages.length + 1) % 2 === 1) pages.splice(pages.length - 1, 0, quiet(c));
 }
 function finish(pages: BookPage[], c: BookCtx, i: BookInput) {
   const { tp } = lookOf(i.templateId);
@@ -207,7 +209,7 @@ export function refreshBook(old: BookPage[], i: BookInput): BookPage[] {
     pages.push(...layoutPhotos(i, c, ps, pages.length, k));
     const m = mid[k];
     if (m) {
-      if (m.kind === 'spreadL' && pages.length % 2 === 0) pages.push(page('blank', c.pal.bg2, 'none', []));
+      if (m.kind === 'spreadL' && pages.length % 2 === 0) pages.push(quiet(c));
       pages.push(m);
     }
   });

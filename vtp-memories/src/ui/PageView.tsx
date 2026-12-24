@@ -38,7 +38,7 @@ function Pic({ e, big, empty }: { e: PhotoEl; big: boolean; empty?: boolean }) {
   return (
     <div style={{ position: 'absolute', inset: 0, ...FRAME[e.frame] }}>
       <div style={{ position: 'absolute', left: i.l, top: i.t, right: i.r, bottom: i.b, overflow: 'hidden', background: src ? undefined : 'rgba(120,95,75,.14)', ...CLIP[e.frame] }}>
-        {src && <img src={src} alt="" draggable={false} decoding="async" style={e.spread ? { ...objPos(e), position: 'absolute', top: 0, left: e.spread === 'left' ? 0 : '-100%', width: '200%', height: '100%', maxWidth: 'none' } : { ...objPos(e), width: '100%', height: '100%', maxWidth: 'none' }} />}
+        {src && <img crossOrigin={src.startsWith("http") ? "anonymous" : undefined} src={src} alt="" draggable={false} decoding="async" style={e.spread ? { ...objPos(e), position: 'absolute', top: 0, left: e.spread === 'left' ? 0 : '-100%', width: '200%', height: '100%', maxWidth: 'none' } : { ...objPos(e), width: '100%', height: '100%', maxWidth: 'none' }} />}
         {!e.photoId && empty && <div className="slot-empty">Thả ảnh vào đây</div>}
       </div>
     </div>
