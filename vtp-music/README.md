@@ -16,6 +16,14 @@ VTP Music **không tải âm thanh từ link YouTube**. YouTube không cấp quy
 
 Những nguồn tải tự động được: link trực tiếp tới file nhạc/video, Internet Archive (`archive.org/details/...`), và mọi file âm thanh/video trên điện thoại.
 
+<p>
+<img src="docs/anh/dang-nghe.jpg" width="160" alt="Màn hình Đang nghe">
+<img src="docs/anh/nhan-link.jpg" width="160" alt="Nhận link chia sẻ">
+<img src="docs/anh/equalizer.jpg" width="160" alt="Equalizer">
+<img src="docs/anh/thu-vien.jpg" width="160" alt="Thư viện">
+<img src="docs/anh/giao-dien-sang.jpg" width="160" alt="Giao diện sáng">
+</p>
+
 ## Cài đặt
 
 1. Mở link APK ở trên bằng trình duyệt trên điện thoại rồi tải về.
