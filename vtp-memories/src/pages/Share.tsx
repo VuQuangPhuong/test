@@ -4,7 +4,9 @@ import { mode } from '@/data/db';
 import { sb, syncNow, useCloud, useRole } from '@/data/cloud';
 import { patchMany } from '@/data/repo';
 import { useLib } from '@/data/lib';
-import { ask, Btn, download, Field, LinkBtn, Sheet, toast, Toggle } from '@/ui/kit';
+import { Link as LinkTo } from 'react-router-dom';
+import { ask, Btn, download, Field, Sheet, toast, Toggle } from '@/ui/kit';
+import { PublicAlbum } from './PublicFolder';
 
 export interface LinkRow { id: string; token: string; label: string; album_ids: string[]; has_pin: boolean; expires_at: string | null; revoked_at: string | null; allow_download: boolean; allow_comments: boolean; allow_reactions: boolean; allow_upload: boolean; created_at: string }
 export const shareUrl = (token: string) => `${location.origin}${location.pathname}#/s/${token}`;
@@ -35,7 +37,8 @@ export function ShareSheet({ albumIds, title, close }: { albumIds: string[]; tit
   const member = useCloud((s) => s.member), role = useRole(), [links, load] = useLinks(albumIds.length === 1 ? albumIds[0] : undefined);
   const [o, setO] = useState({ label: '', pin: '', days: '30', download: false, comments: false, reactions: true, upload: false }), [busy, setBusy] = useState(false);
   useEffect(() => { if (member && role === 'owner') void load(); }, [member, role, load]);
-  if (!member || mode === 'demo') return <Sheet open close={close} title="Chia sẻ album"><div className="grid gap-4"><p>{mode === 'demo' ? 'Dữ liệu minh họa không chia sẻ ra ngoài được.' : 'Để người thân mở được đường link, ảnh cần có trên máy chủ riêng của gia đình. Bạn nối Supabase một lần trong phần Cá nhân.'}</p>{mode !== 'demo' && <LinkBtn to="/ca-nhan/dong-bo" kind="fill">Nối máy chủ</LinkBtn>}<p className="text-soft">Trong lúc chờ, bạn vẫn có thể tải album thành PDF, ZIP hoặc HTML để gửi.</p></div></Sheet>;
+  if (mode === 'demo') return <Sheet open close={close} title="Chia sẻ album"><p>Dữ liệu minh họa không chia sẻ ra ngoài được.</p></Sheet>;
+  if (!member) return <Sheet open close={close} title={`Chia sẻ “${title}”`}><div className="grid gap-5"><PublicAlbum id={albumIds[0]!} title={title} /><p className="text-sm text-soft">Muốn mỗi album một link riêng, có mã PIN và lật sách ngay trên web thì cần <LinkTo className="underline" to="/ca-nhan/dong-bo">nối máy chủ</LinkTo>.</p></div></Sheet>;
   if (role !== 'owner') return <Sheet open close={close} title="Chia sẻ album"><p>Chỉ chủ sở hữu tạo được đường link chia sẻ.</p></Sheet>;
   const make = async () => {
     if (o.pin && !/^\d{4,8}$/.test(o.pin)) { toast('Mã PIN gồm 4 đến 8 chữ số', { bad: true }); return; }

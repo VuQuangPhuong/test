@@ -6,6 +6,7 @@ import { canEdit, purgeRemote, startCloud, useCloud, useRole } from '@/data/clou
 import { purgeTrash } from '@/data/repo';
 import { seedDemo } from '@/demo/seed';
 import { startFolderSync, syncFolders, useFolders } from '@/data/folderSync';
+import { startPub, updatePub, usePub } from '@/data/publicFolder';
 import { usePwa } from './pwa';
 import { usePrefs } from './ui/prefs';
 import { Logo, Mark } from './ui/Logo';
@@ -73,9 +74,11 @@ function Family() {
 
 /** Theo dõi thư mục máy tính. Trình duyệt quên quyền sau khi đóng thì mời bấm một lần. */
 function FolderWatch() {
-  const { ask, busy, done, total } = useFolders(), [hide, setHide] = useState(false);
-  useEffect(() => { if (mode === 'real') startFolderSync((r) => toast(`Đã tự thêm ${r.added} ảnh mới từ thư mục`)); }, []);
+  const { ask, busy, done, total } = useFolders(), pub = usePub(), [hide, setHide] = useState(false), [hide2, setHide2] = useState(false);
+  useEffect(() => { if (mode === 'real') { startFolderSync((r) => toast(`Đã tự thêm ${r.added} ảnh mới từ thư mục`)); startPub(() => toast('Đã tự cập nhật album trong thư mục chia sẻ')); } }, []);
   if (busy) return <div role="status" className="fixed bottom-[calc(var(--nav)+12px)] left-4 z-40 rounded-full border border-line bg-paper px-5 py-2 shadow-lg">Đang xếp ảnh từ “{busy}” {done}/{total}</div>;
+  if (pub.busy) return <div role="status" className="fixed bottom-[calc(var(--nav)+12px)] left-4 z-40 rounded-full border border-line bg-paper px-5 py-2 shadow-lg">Đang cập nhật PDF “{pub.busy.title}” {pub.busy.d}/{pub.busy.t}</div>;
+  if ((!ask.length || hide) && pub.ask && pub.cfg && !hide2) return <div className="fixed inset-x-3 bottom-[calc(var(--nav)+12px)] z-40 mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-3 rounded-2xl border border-line bg-paper px-5 py-3 shadow-lg"><span>Cho phép ghi vào “{pub.cfg.name}” để album chia sẻ luôn mới.</span><Btn sm kind="fill" onClick={async () => { const n = await updatePub(true); if (n) toast('Thư mục chia sẻ đã cập nhật'); }}>Cho phép</Btn><Btn sm kind="ghost" onClick={() => setHide2(true)}>Để sau</Btn></div>;
   if (!ask.length || hide) return null;
   return <div className="fixed inset-x-3 bottom-[calc(var(--nav)+12px)] z-40 mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-3 rounded-2xl border border-line bg-paper px-5 py-3 shadow-lg"><span>Cho phép đọc “{ask.map((f) => f.name).join('”, “')}” để tự thêm ảnh mới.</span><Btn sm kind="fill" onClick={async () => { const r = await syncFolders(true); if (r) toast(r.added ? `Đã thêm ${r.added} ảnh mới` : 'Không có ảnh mới'); }}>Cho phép và cập nhật</Btn><Btn sm kind="ghost" onClick={() => setHide(true)}>Để sau</Btn></div>;
 }
