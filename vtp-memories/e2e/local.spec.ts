@@ -71,3 +71,14 @@ test('ảnh HEIC: chuyển đổi để xem, đọc đúng ngày, giữ nguyên 
   const { HEIC } = await import('./heic'); await fresh(page); const buffer = Buffer.from(HEIC, 'base64'); await upload(page, [{ name: 'IMG.heic', mimeType: 'image/heic', buffer }]);
   const [p] = await rows<P>(page, 'photos'); expect(p).toMatchObject({ w: 320, h: 240, takenAt: '2024-08-10T18:20:00', takenSource: 'exif', bytes: buffer.length }); expect(p!.variants).toEqual(['thumb', 'original']);
 });
+test('video: đọc thời lượng, tạo ảnh đại diện, xem và trình chiếu', async ({ page }) => {
+  await fresh(page); const id = await newAlbum(page, 'Có video');
+  const v = await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 480; c.height = 270; const x = c.getContext('2d')!, st = c.captureStream(20), type = ['video/mp4;codecs=vp9', 'video/webm;codecs=vp9'].find((t) => MediaRecorder.isTypeSupported(t))!, r = new MediaRecorder(st, { mimeType: type }), out: Blob[] = []; r.ondataavailable = (e) => out.push(e.data);
+    const t = setInterval(() => { x.fillStyle = `hsl(${performance.now() / 8} 60% 60%)`; x.fillRect(0, 0, 480, 270); }, 40); r.start(); await new Promise((ok) => setTimeout(ok, 1800)); const done = new Promise((ok) => { r.onstop = ok; }); r.stop(); await done; clearInterval(t);
+    const u = new Uint8Array(await new Blob(out).arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return { type: type.split(';')[0]!, b: btoa(s) };
+  });
+  const buffer = Buffer.from(v.b, 'base64'), ext = v.type.split('/')[1]!; await upload(page, [{ name: `VID_20240506_070809.${ext}`, mimeType: v.type, buffer }], id);
+  const [p] = await rows<P & { kind: string; durationSec: number }>(page, 'photos'); expect(p).toMatchObject({ kind: 'video', w: 480, h: 270, bytes: buffer.length }); expect(p!.durationSec).toBeGreaterThan(1); expect(p!.variants).toContain('thumb'); expect(p!.takenAt).toMatch(/^20/);
+  await page.goto(`/#/album/${id}?xem=anh`); await page.locator('[data-photo]').click(); await expect.poll(() => page.locator('video').evaluate((x: HTMLVideoElement) => x.readyState)).toBeGreaterThan(1); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Trình chiếu' }).click(); await expect.poll(() => page.locator('.cine video').evaluate((x: HTMLVideoElement) => x.currentTime)).toBeGreaterThan(0.2);
+});

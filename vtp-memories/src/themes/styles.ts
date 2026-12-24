@@ -30,7 +30,8 @@ export const page = (kind: PageKind, bg: string, texture: Texture, els: (El | nu
 export const cap = (p: Photo) => p.caption || [p.takenAt && !p.takenGuessed ? fmtDate(p.takenAt) : p.takenAt ? p.takenAt.slice(0, 4) : '', p.place].filter(Boolean).join('  ·  ');
 const uniq = (ps: Photo[]) => [...new Set(ps.map(cap).filter(Boolean))].slice(0, 2).join('\n');
 const place = (ps: Photo[], b: Box[], f: FrameKind, rot?: number[]) => ps.map((p, i) => P(p, b[i]!.x, b[i]!.y, b[i]!.w, b[i]!.h, f, { rot: rot?.[i] ?? 0 }));
-const boxes = (b: Box, ps: Photo[], gap: number) => bestRows(b, ps.map(ratio), gap);
+/** Ảnh yêu thích trong nhóm được làm ảnh chính của trang. */
+const boxes = (b: Box, ps: Photo[], gap: number) => bestRows(b, ps.map(ratio), gap, ps.length > 2 ? ps.findIndex((p) => p.favorite) : -1);
 const under = (b: Box[]) => Math.max(...b.map((q) => q.y + q.h));
 const mot = (c: Look, i: number) => c.motifs[i % c.motifs.length]!;
 const canFull = (p: Photo) => visible(ratio(p), W / H) >= 0.72;

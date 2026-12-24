@@ -96,8 +96,11 @@ export function rowsFit(b: Box, rows: number[][], gap: number): Box[] {
   rows.forEach((rs, i) => { let x = b.x + (b.w - w) / 2; rs.forEach((r) => { out.push({ x, y, w: r * hs[i]!, h: hs[i]! }); x += r * hs[i]! + gap; }); y += hs[i]! + gap; });
   return out;
 }
-/** Thử mọi cách chia hàng, chọn cách ảnh chiếm nhiều diện tích và đều nhau nhất. */
-export function bestRows(b: Box, rs: number[], gap: number): Box[] {
+/**
+ * Thử mọi cách chia hàng. Có ảnh chính (`hero`) thì ưu tiên cách làm ảnh đó lớn hơn hẳn,
+ * các ảnh còn lại làm nền kể chuyện; không có thì giữ các ảnh đều nhau.
+ */
+export function bestRows(b: Box, rs: number[], gap: number, hero = -1): Box[] {
   const n = rs.length;
   let best: Box[] = [], score = -1;
   for (let mask = 0; mask < 1 << (n - 1); mask++) {
@@ -105,7 +108,9 @@ export function bestRows(b: Box, rs: number[], gap: number): Box[] {
     for (let i = 1; i < n; i++) { if (mask & (1 << (i - 1))) rows.push([]); rows[rows.length - 1]!.push(rs[i]!); }
     const o = rowsFit(b, rows, gap);
     const areas = o.map((q) => q.w * q.h);
-    const s = areas.reduce((a, c) => a + c, 0) / (b.w * b.h) + 0.35 * (Math.min(...areas) / Math.max(...areas));
+    const sum = areas.reduce((a, c) => a + c, 0);
+    const top = Math.max(...areas), fill = sum / (b.w * b.h);
+    const s = hero >= 0 ? 0.6 * fill + areas[hero]! / top + 0.4 * (areas[hero]! / sum) : fill + 0.35 * (Math.min(...areas) / top);
     if (s > score) { score = s; best = o; }
   }
   return best;

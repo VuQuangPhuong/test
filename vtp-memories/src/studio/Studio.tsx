@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import type { BookPage, El, FrameKind, Photo, PhotoEl, ShapeEl, TextEl, Texture } from '@/core/types';
+import type { Album, BookPage, El, FrameKind, Photo, PhotoEl, ShapeEl, TextEl, Texture } from '@/core/types';
 import { PAGE_H, PAGE_W, ratio, uid } from '@/core/types';
-import { buildBook, refreshBook } from '@/core/book';
+import { buildBook, coverPage, refreshBook } from '@/core/book';
 import { fmtDate } from '@/core/dates';
 import { moveItem } from '@/core/order';
 import { FONTS } from '@/themes/fonts';
@@ -15,10 +15,11 @@ import { useAlbumPhotos, useLib, childOf } from '@/data/lib';
 import { bookInput, pagesOf, saveBook } from '@/data/books';
 import { create, patch, trash } from '@/data/repo';
 import { ask, Btn, Empty, Field, IconBtn, Seg, Sheet, toast } from '@/ui/kit';
-import { ElView, elStyle, PageView, textureCss } from '@/ui/PageView';
+import { ElView, elStyle, FitPage, PageView, textureCss } from '@/ui/PageView';
 import { BookReader } from '@/ui/BookReader';
 import { Icon } from '@/ui/icons';
 import { Img } from '@/ui/media';
+import { suggestTemplates } from '@/themes/suggest';
 import { type Handle, resize, rotateTo, snap } from './geometry';
 
 const COLORS = ['#FAF7F2', '#F5EDE3', '#E8D8C4', '#A8B5A2', '#D9A7A0', '#5A4438', '#292724', '#C6A96B', '#FFFFFF', '#A84B3F', '#33435A', '#3F5A4A', '#F2D9A0', '#E3B7AE'];
@@ -128,7 +129,7 @@ export default function Studio() {
         </aside>
       </div>
       <footer className="flex items-center justify-center gap-2 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)]"><button className="btn btn-ghost btn-sm lg:hidden" onClick={() => setStrip(!strip)}><Icon n="grid" size={18} />Các trang</button><IconBtn n="prev" label="Trang trước" disabled={cur === 0} onClick={() => { setCur(cur - 1); setSel(null); }} /><span className="tabular-nums">{cur + 1}/{pages.length}</span><IconBtn n="next" label="Trang sau" disabled={cur >= pages.length - 1} onClick={() => { setCur(cur + 1); setSel(null); }} /></footer>
-      {auto && <Auto album={album.templateId} name={child?.name} photos={photos} close={() => setAuto(false)} run={async (tpl, ids, keepEdited) => { await patch('albums', album.id, { templateId: tpl }); const i = { ...bookInput(album, tpl), photos: photos.filter((p) => ids.has(p.id)) }; commit(keepEdited ? refreshBook(pages, i) : buildBook(i)); setCur(0); setSel(null); setAuto(false); toast('Đã dàn xong. Không vừa ý thì bấm Hoàn tác.'); }} edited={pages.some((p) => p.edited)} />}
+      {auto && <Auto album={album.templateId} whole={album} name={child?.name} photos={photos} close={() => setAuto(false)} run={async (tpl, ids, keepEdited) => { await patch('albums', album.id, { templateId: tpl }); const i = { ...bookInput(album, tpl), photos: photos.filter((p) => ids.has(p.id)) }; commit(keepEdited ? refreshBook(pages, i) : buildBook(i)); setCur(0); setSel(null); setAuto(false); toast('Đã dàn xong. Không vừa ý thì bấm Hoàn tác.'); }} edited={pages.some((p) => p.edited)} />}
       {view && <Preview pages={pages} view={view} setView={setView} />}
     </div>
   );
@@ -139,9 +140,10 @@ function Preview({ pages, view, setView }: { pages: BookPage[]; view: 'phone' | 
   const d = { phone: { w: 'min(340px,82vw)', r: '9/18' }, laptop: { w: 'min(980px,90vw)', r: '16/10' }, tv: { w: 'min(980px,90vw)', r: '16/9' } }[view];
   return <Sheet open wide close={() => setView('')} title="Xem trước"><div className="grid justify-items-center gap-5"><Seg label="Thiết bị" value={view} set={setView} options={[['phone', 'Điện thoại'], ['laptop', 'Laptop'], ['tv', 'TV 16:9']]} /><div className="grid content-center overflow-hidden rounded-xl border-[10px] border-[#292724]" style={{ width: d.w, aspectRatio: d.r, background: view === 'tv' ? '#14100D' : 'var(--bg)', color: view === 'tv' ? '#F5EDE3' : undefined }}><BookReader key={view} pages={pages} height={view === 'phone' ? '440px' : 'min(48vh,500px)'} /></div></div></Sheet>;
 }
-function Auto({ album, name, photos, close, run, edited }: { album: string; name?: string; photos: Photo[]; close: () => void; run: (t: string, ids: Set<string>, keep: boolean) => void; edited: boolean }) {
+function Auto({ album, whole, name, photos, close, run, edited }: { album: string; whole: Album; name?: string; photos: Photo[]; close: () => void; run: (t: string, ids: Set<string>, keep: boolean) => void; edited: boolean }) {
+  const three = useMemo(() => suggestTemplates(whole, photos), [whole, photos]);
   const [tpl, setTpl] = useState(album), [ids, setIds] = useState(new Set(photos.map((p) => p.id))), [keep, setKeep] = useState(edited);
-  return <Sheet open wide close={close} title="Thiết kế tự động" foot={<Btn kind="fill" disabled={!ids.size} onClick={async () => { if (edited && !keep && !(await ask('Dàn lại toàn bộ?', 'Các trang bạn đã chỉnh tay sẽ được thay bằng trang mới. Bấm Hoàn tác để lấy lại.', 'Dàn lại toàn bộ'))) return; run(tpl, ids, keep); }}>Dàn trang {ids.size} ảnh</Btn>}><div className="grid gap-5"><Field label="Chủ đề"><select className="input" value={tpl} onChange={(e) => setTpl(e.target.value)}>{TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.group} – {tplName(t, name)}</option>)}</select></Field>{edited && <label className="flex items-center gap-3"><input type="checkbox" className="h-5 w-5" checked={keep} onChange={(e) => setKeep(e.target.checked)} />Giữ nguyên các trang đã chỉnh hoặc đã khóa</label>}<div><div className="flex justify-between pb-2"><span className="text-soft">Chọn ảnh đưa vào sách</span><button className="underline" onClick={() => setIds(ids.size === photos.length ? new Set() : new Set(photos.map((p) => p.id)))}>{ids.size === photos.length ? 'Bỏ chọn hết' : 'Chọn hết'}</button></div><div className="grid max-h-[46vh] grid-cols-4 gap-2 overflow-auto sm:grid-cols-7">{photos.map((p) => <button key={p.id} aria-pressed={ids.has(p.id)} aria-label="Chọn ảnh" onClick={() => setIds((s) => { const n = new Set(s); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; })}><Img id={p.id} v="thumb" className="aspect-square w-full rounded object-cover" style={{ opacity: ids.has(p.id) ? 1 : 0.3 }} /></button>)}</div></div></div></Sheet>;
+  return <Sheet open wide close={close} title="Thiết kế tự động" foot={<Btn kind="fill" disabled={!ids.size} onClick={async () => { if (edited && !keep && !(await ask('Dàn lại toàn bộ?', 'Các trang bạn đã chỉnh tay sẽ được thay bằng trang mới. Bấm Hoàn tác để lấy lại.', 'Dàn lại toàn bộ'))) return; run(tpl, ids, keep); }}>Dàn trang {ids.size} ảnh</Btn>}><div className="grid gap-5"><div className="field"><span>Ba phương án hợp với bộ ảnh này</span><div className="grid grid-cols-3 gap-4">{three.map((t) => <button key={t} aria-pressed={tpl === t} aria-label={`Chọn mẫu ${tplName(lookOf(t).tp, name)}`} onClick={() => setTpl(t)} className="text-left"><div className="shadow-book" style={{ outline: tpl === t ? '4px solid var(--accent)' : undefined, outlineOffset: 3 }}><FitPage page={coverPage(bookInput(whole, t))} /></div><span className="block pt-2 text-sm">{tplName(lookOf(t).tp, name)}</span></button>)}</div></div><Field label="Hoặc chọn mẫu khác"><select className="input" value={tpl} onChange={(e) => setTpl(e.target.value)}>{TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.group} – {tplName(t, name)}</option>)}</select></Field>{edited && <label className="flex items-center gap-3"><input type="checkbox" className="h-5 w-5" checked={keep} onChange={(e) => setKeep(e.target.checked)} />Giữ nguyên các trang đã chỉnh hoặc đã khóa</label>}<div><div className="flex justify-between pb-2"><span className="text-soft">Chọn ảnh đưa vào sách</span><button className="underline" onClick={() => setIds(ids.size === photos.length ? new Set() : new Set(photos.map((p) => p.id)))}>{ids.size === photos.length ? 'Bỏ chọn hết' : 'Chọn hết'}</button></div><div className="grid max-h-[46vh] grid-cols-4 gap-2 overflow-auto sm:grid-cols-7">{photos.map((p) => <button key={p.id} aria-pressed={ids.has(p.id)} aria-label="Chọn ảnh" onClick={() => setIds((s) => { const n = new Set(s); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; })}><Img id={p.id} v="thumb" className="aspect-square w-full rounded object-cover" style={{ opacity: ids.has(p.id) ? 1 : 0.3 }} /></button>)}</div></div></div></Sheet>;
 }
 function Tray({ photos, used, tap }: { photos: Photo[]; used: BookPage[]; tap: (p: Photo) => void }) {
   const u = useMemo(() => new Set(used.flatMap((b) => b.els.flatMap((e) => (e.type === 'photo' && e.photoId ? [e.photoId] : [])))), [used]);

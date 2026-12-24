@@ -5,7 +5,7 @@ import { fmtDate, fmtRange, ymd } from './dates';
 import { pickBest, suggestCover } from './events';
 import { lookOf } from '@/themes/templates';
 import { type BookCtx, page } from '@/themes/styles';
-import { LINE, P, R, S, T, TF, visible } from '@/themes/kit';
+import { isEl, LINE, P, R, S, T, TF, THREAD, visible } from '@/themes/kit';
 
 export interface StoryEvent { id: string; title: string; confirmed: boolean; place?: string; note?: string; startAt: string }
 export interface BookInput {
@@ -133,6 +133,21 @@ export function yearPage(c: BookCtx): BookPage {
   ]);
 }
 
+/** Tóm tắt chuyến đi: mỗi ngày một ảnh, nối nhau bằng đường chỉ. Chỉ dùng thông tin có thật. */
+export function tripPage(c: BookCtx, events: StoryEvent[] = []): BookPage | null {
+  const by = new Map<string, Photo[]>();
+  for (const p of c.photos) if (p.takenAt && !p.takenGuessed) by.set(ymd(p.takenAt), [...(by.get(ymd(p.takenAt)) ?? []), p]);
+  const days = [...by].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  if (days.length < 2 || days.length > 31) return null;
+  const show = days.length <= 5 ? days : Array.from({ length: 5 }, (_, i) => days[Math.round((i * (days.length - 1)) / 4)]!), h = 750 / show.length, s = Math.min(150, h - 24), seen = new Set<string>();
+  const say = (d: string, ps: Photo[]) => { const cap = ps.find((p) => p.caption)?.caption; if (cap) return cap; const e = events.find((x) => x.confirmed && !seen.has(x.id) && ymd(x.startAt) === d && ps.some((p) => p.eventId === x.id)); if (e) { seen.add(e.id); return e.title; } return `${ps.length} bức ảnh`; };
+  const places = new Set(c.photos.map((p) => p.place).filter(Boolean)).size;
+  return page('year', c.pal.bg, 'none', [
+    TF('Từng ngày một', 60, 50, 420, 90, 56, { font: c.fonts.d, color: c.pal.ink }), T([`${days.length} ngày`, places > 1 ? `${places} nơi` : c.place, `${c.count} ảnh`].filter(Boolean).join('\n'), 520, 56, 220, 110, { font: c.fonts.b, size: 22, color: c.pal.soft, align: 'right', lh: 1.45 }),
+    ...show.flatMap(([d, ps], i) => { const y = 200 + i * h, b = ps.find((p) => p.favorite) ?? ps[Math.floor(ps.length / 2)]!; return [i < show.length - 1 && THREAD(60 + s / 2 - h / 2, y + s / 2 + h / 2, h, c.pal.accent, 90), P(b, 60, y, s, s, 'circle', { force: true }), T(fmtDate(d, 'long'), 90 + s, y + s / 2 - 46, 580 - s, 40, { font: c.fonts.d, size: 28, color: c.pal.ink, lh: 1.2 }), T(say(d, ps), 90 + s, y + s / 2 - 2, 580 - s, 62, { font: c.fonts.b, size: 22, color: c.pal.soft, lh: 1.4 })].filter(isEl); }),
+  ]);
+}
+
 /** Trang lặng: một họa tiết nhỏ giữa khoảng trắng, dùng để giữ đúng cặp trang. */
 const quiet = (c: BookCtx) => page('blank', c.pal.bg2, 'none', [S(c.motifs[0]!, 355, 440, 90, c.pal.accent, c.pal.bg, 0, 0.75)]);
 /** Trang lặng cân nhịp để bìa sau luôn nằm riêng (số trang chẵn). */
@@ -176,6 +191,7 @@ export function buildBook(i: BookInput): BookPage[] {
   for (const l of i.letters ?? []) splitJournal(l.body, l.photo ? 380 : 620).forEach((x, n) => { const b = st.journal(c, x, n ? '' : l.title, n ? undefined : l.photo); b.kind = 'letter'; pages.push(b); });
   const ds = c.photos.map((p) => ymd(p.takenAt)).filter(Boolean).sort();
   if (ds.length && (Date.parse(ds[ds.length - 1]!) - Date.parse(ds[0]!)) / 864e5 > 240 && ds[0]!.slice(0, 4) === ds[ds.length - 1]!.slice(0, 4)) pages.push(yearPage(c));
+  else if (lookOf(i.templateId).tp.group === 'Du lịch') { const t = tripPage(c, i.events); if (t) pages.push(t); }
   pages.push(st.ending(c));
   return finish(pages, c, i);
 }

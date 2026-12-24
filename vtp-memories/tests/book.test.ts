@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildBook, photoIdsOf, refreshBook, splitJournal } from '@/core/book';
 import { ratio } from '@/core/types';
-import { innerRatio, visible } from '@/themes/kit';
+import { bestRows, innerRatio, visible } from '@/themes/kit';
 import { TEMPLATES } from '@/themes/templates';
 import { STICKERS } from '@/themes/stickers';
 import { STYLE_LIST } from '@/themes/styles';
@@ -36,6 +36,10 @@ describe('thêm ảnh vào sách đã chỉnh tay', () => {
   });
 });
 it('chia nhật ký không mất chữ', () => { const t = 'Câu một. Câu hai dài hơn! Câu ba? '.repeat(40); expect(splitJournal(t, 200).join(' ').replace(/\s+/g, '')).toBe(t.replace(/\s+/g, '')); expect(splitJournal(t, 200).every((x) => x.length <= 230)).toBe(true); });
+describe('cải tiến theo nghiên cứu', () => {
+  it('ảnh yêu thích là ảnh lớn nhất trên trang nhiều ảnh', () => { const r = [1.33, 1.33, 0.75, 1], area = (h: number) => bestRows({ x: 0, y: 0, w: 700, h: 760 }, r, 14, h).map((b) => b.w * b.h); for (let h = 0; h < 4; h++) expect(area(h)[h]! / Math.max(...area(h)), `ảnh ${h}`).toBeGreaterThan(0.6); expect(area(0)[0]).toBe(Math.max(...area(0))); });
+  it('album du lịch có trang tóm tắt từng ngày, không bịa nội dung', () => { const ps = [1, 1, 2, 3].map((d, i) => ph('t' + i, `2025-02-2${d}T0${7 + i}:00:00`, 1600, 1200, { place: 'Đà Lạt' })); const t = buildBook(input('adventure', ps)).find((b) => b.kind === 'year')!; const txt = t.els.flatMap((e) => (e.type === 'text' ? [e.text] : [])).join('|'); expect(txt).toContain('3 ngày'); expect(txt).toContain('21 tháng 2, 2025'); expect(txt).toContain('2 bức ảnh'); expect(buildBook(input('little-family', ps)).some((b) => b.kind === 'year')).toBe(false); });
+});
 describe('hình học Studio', () => {
   it('giãn khung đã xoay thì góc đối diện đứng yên', () => { const e = { x: 100, y: 100, w: 200, h: 100, rot: 30 }, c = (b: typeof e) => { const a = (b.rot * Math.PI) / 180, cx = b.x + b.w / 2, cy = b.y + b.h / 2; return [cx + (-b.w / 2) * Math.cos(a) + (b.h / 2) * Math.sin(a), cy + (-b.w / 2) * Math.sin(a) - (b.h / 2) * Math.cos(a)]; }; const r = { ...resize(e, 'se', 40, 25, false), rot: 30 }; c(r).forEach((v, i) => expect(v).toBeCloseTo(c(e)[i]!, 6)); });
   it('hít vào giữa trang', () => expect(snap({ x: 297, y: 10, w: 200, h: 50 }, [], 6)).toMatchObject({ x: 300, gx: [400] }));

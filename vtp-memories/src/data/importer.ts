@@ -55,7 +55,7 @@ async function processVideo(file: File): Promise<Processed & { duration: number;
     c.getContext('2d')!.drawImage(v, 0, 0);
     const poster = await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('Không tạo được ảnh đại diện'))), 'image/jpeg', 0.9));
     const r = await processImage(poster, undefined, false);
-    return { ...r, sha256, w: v.videoWidth, h: v.videoHeight, exif: null, duration: v.duration, created: await mp4Created(file) };
+    return { ...r, sha256, w: v.videoWidth, h: v.videoHeight, exif: null, duration: Number.isFinite(v.duration) ? v.duration : 0, created: await mp4Created(file) };
   } finally { URL.revokeObjectURL(url); }
 }
 /** Đọc thời điểm quay trong hộp mvhd (giây tính từ 1904, UTC) rồi đổi sang giờ Việt Nam. */
