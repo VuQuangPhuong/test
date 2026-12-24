@@ -245,6 +245,7 @@ class PlaybackService : MediaLibraryService() {
         private var preparedFor: Pair<Int, String>? = null
         private var fade: Job? = null
         private var ownSeek = false
+        private var missed = false
 
         fun tick(): Long {
             val ms = crossfadeMs
@@ -260,15 +261,17 @@ class PlaybackService : MediaLibraryService() {
                 tailDsp!!.gainDb = dsp.gainDb
                 t.setPlaybackSpeed(speed); t.volume = 0f; t.playWhenReady = false
                 t.setMediaItem(item, maxOf(player.currentPosition + 300, dur - (ms * speed).toLong())); t.prepare()
-                preparedFor = key
+                preparedFor = key; missed = false
             }
+            if (missed) return 500
             if (left <= ms) { start(left); return 500 }
             return minOf(40, left - ms).coerceAtLeast(5)
         }
 
         private fun start(ms: Long) {
             val t = tail ?: return
-            if (t.playbackState != Player.STATE_READY) { preparedFor = null; return }
+            // Chưa kịp nạp: bỏ hòa âm lần này, bài vẫn chuyển liền mạch bình thường.
+            if (t.playbackState != Player.STATE_READY) { missed = true; t.stop(); return }
             t.volume = 1f; t.play()
             player.volume = 0f
             ownSeek = true

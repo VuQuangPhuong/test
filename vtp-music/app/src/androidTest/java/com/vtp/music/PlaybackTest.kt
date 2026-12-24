@@ -33,6 +33,9 @@ class PlaybackTest {
 
     private suspend fun <T> ui(b: suspend () -> T) = withContext(Dispatchers.Main) { b() }
     private suspend fun until(what: String, ms: Long = 60_000, c: suspend () -> Boolean) = try { withTimeout(ms) { while (!c()) delay(50) } } catch (x: kotlinx.coroutines.TimeoutCancellationException) { fail("Quá thời gian chờ: $what, trạng thái ${p.state.value.copy(queue = emptyList())}") }
+    /** Đưa giao diện xuống nền như khi người dùng về màn hình chính; nhạc phải tiếp tục phát. */
+    private suspend fun background() { activity.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); delay(300); ui { p.connect() } }
+    private suspend fun start(i: Int = 0) { ui { p.play(songs, i) }; until("phát") { p.state.value.isPlaying }; background() }
     private suspend fun pos() = ui { p.position }
 
     @Before fun up() = runBlocking {
@@ -48,11 +51,11 @@ class PlaybackTest {
         until("kết nối service") { runCatching { ui { p.connect() } }.isSuccess }
     }
 
-    @After fun down() = runBlocking { e.sleep().cancel(); if (p.state.value.isPlaying) ui { p.toggle() }; e.settings().update { AppSettings() }; ui { e.eq().set(EqSettings()) }; delay(300); activity.close() }
+    @After fun down() = runBlocking { e.sleep().cancel(); if (p.state.value.isPlaying) ui { p.toggle() }; e.settings().update { AppSettings() }; ui { e.eq().set(EqSettings()) }; delay(300); activity.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); activity.close() }
 
     @Test fun phat_tua_va_tu_chuyen_bai() = runBlocking {
         e.levels().watchers.incrementAndGet()
-        ui { p.play(songs, 0) }; until("phát") { p.state.value.isPlaying && pos() > 800 }
+        start(); until("chạy") { p.state.value.songId == songs[0].id && pos() > 800 }
         assertTrue("phổ sóng âm phải có dữ liệu thật", e.levels().bars.any { it > 0.2f }); e.levels().watchers.decrementAndGet()
         ui { p.seek(4500) }; until("tự chuyển bài 2") { p.state.value.songId == songs[1].id && p.state.value.isPlaying }
         ui { p.previous() }; ui { p.toggle() }; until("tạm dừng") { !p.state.value.isPlaying }
@@ -72,7 +75,7 @@ class PlaybackTest {
 
     @Test fun crossfade_chuyen_bai_som_va_phat_tiep() = runBlocking {
         e.settings().update { it.copy(crossfadeSec = 2) }; delay(500)
-        ui { p.play(songs, 0) }; until("phát") { p.state.value.isPlaying }
+        start()
         var last = 0L; until("chuyển bài bằng crossfade") { if (p.state.value.songId == songs[0].id) last = pos(); p.state.value.songId == songs[1].id }
         assertTrue("phải chuyển trước khi hết bài, tại $last ms", last in 3000..5400)
         until("bài sau vẫn phát sau khi hòa âm xong") { p.state.value.songId == songs[1].id && pos() > 2300 && p.state.value.isPlaying }
@@ -81,14 +84,14 @@ class PlaybackTest {
     @Test fun hen_gio_het_bai_va_eq() = runBlocking {
         ui { e.eq().set(EqSettings(bass = 8f, virtualizer = 0.5f, bands = List(10) { 3f })) }
         e.settings().update { it.copy(normalize = true, speed = 2f) }
-        ui { p.play(songs, 0) }; until("phát") { p.state.value.isPlaying && pos() > 500 }
+        start(); until("chạy") { pos() > 500 }
         e.sleep().endOfTrack(); until("dừng khi hết bài") { !p.state.value.isPlaying && !e.sleep().state.value.active }
         until("đo độ lớn") { e.music().song(songs[0].id)!!.let { it.analyzed && it.lufs != null } }
         delay(700); val prof = e.music().eqProfilesNow(); assertTrue("cấu hình lưu theo thiết bị", prof.any { it.deviceKey == e.eq().device.value.key && "8.0" in it.json })
     }
 
     @Test fun hang_doi_ngau_nhien_va_khoi_phuc() = runBlocking {
-        ui { p.play(songs, 1) }; until("phát") { p.state.value.isPlaying && p.state.value.queue.size == 3 }
+        start(1); until("đủ hàng đợi") { p.state.value.queue.size == 3 }
         ui { p.move(0, 2) }; until("đổi thứ tự") { p.state.value.queue.map { it.songId } == listOf(songs[1].id, songs[2].id, songs[0].id) }
         ui { p.toggleShuffle() }; until("ngẫu nhiên") { p.state.value.shuffle && p.state.value.queue.map { it.songId }.toSet().size == 3 }; ui { p.toggleShuffle() }
         ui { p.toggle() }; until("tạm dừng") { !p.state.value.isPlaying }

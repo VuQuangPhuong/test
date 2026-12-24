@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Chạy trên máy ảo CI. Bước 1: test tự động (bản debug). Bước 2: kịch bản người dùng trên bản release đã tối ưu.
+set -u
+cd "$(dirname "$0")/.."
+OUT=ci-out; mkdir -p $OUT; : > $OUT/e2e.txt
+PKG=com.vtp.music; MUSIC="/sdcard/Music/VTP Music"; FAILED=0
+adb shell settings put global stay_on_while_plugged_in 0
+
+echo "::group::Test tự động"
+adb install -r -g app/build/outputs/apk/debug/app-debug.apk && adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell mkdir -p /sdcard/Download/shots
+timeout 1200 adb shell am instrument -w -r $PKG.test/androidx.test.runner.AndroidJUnitRunner > $OUT/instrument.txt 2>&1
+python3 scripts/ci_report.py $OUT/instrument.txt | tee $OUT/instrument-summary.txt || FAILED=1
+adb logcat -d > $OUT/logcat-instrument.txt
+adb pull /sdcard/Android/data/$PKG/files/shots $OUT/shots >/dev/null 2>&1
+echo "::endgroup::"
+adb uninstall $PKG.test >/dev/null; adb uninstall $PKG >/dev/null; adb shell rm -rf "'$MUSIC'"
+
+check() { if eval "$2"; then echo "ĐẠT   $1" | tee -a $OUT/e2e.txt; else echo "TRƯỢT $1" | tee -a $OUT/e2e.txt; FAILED=1; adb exec-out screencap -p > "$OUT/fail-$(date +%s).png"; fi; }
+wait_for() { for _ in $(seq "$1"); do eval "$2" && return 0; sleep 1; done; return 1; }
+shot() { sleep 2; adb exec-out screencap -p > "$OUT/$1.png"; }
+session() { adb shell dumpsys media_session | grep -A40 "package=$PKG" | grep -m1 -oE "state=(PlaybackState \{state=)?[A-Z]*\(?[0-9]\)?, position=[0-9]+"; }
+playing() { session | grep -qE "state=(PLAYING\()?3"; }
+paused() { session | grep -qE "state=(PAUSED\()?2"; }
+pos() { session | grep -oE "[0-9]+$"; }
+file() { adb shell "ls '$MUSIC'" 2>/dev/null | tr -d '\r' | grep -qF "$1"; }
+share() { adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'$1'" -n $PKG/.MainActivity >/dev/null; }
+
+# File nguồn: video và bài hát dài, tên có dấu, phục vụ từ máy chủ web cục bộ (10.0.2.2 trong máy ảo).
+WWW=$(mktemp -d); A=app/src/androidTest/assets
+cp $A/video.mp4 "$WWW/Có Chắc Yêu Là Đây - Sơn Tùng M-TP (Official MV).mp4"; cp $A/tagged.mp3 "$WWW/hai.mp3"; cp $A/corrupt.mp3 "$WWW/hong.mp3"
+python3 - "$WWW/Bài dài 20 phút.wav" <<'P'
+import math,struct,sys,wave
+w=wave.open(sys.argv[1],'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(22050)
+one=b''.join(struct.pack('<hh',int(9000*math.sin(2*math.pi*220*i/22050)),int(9000*math.sin(2*math.pi*330*i/22050))) for i in range(22050))
+for _ in range(1200): w.writeframesraw(one)
+w.close()
+P
+echo "<html>trang web</html>" > "$WWW/trang.html"
+python3 -m http.server 8000 --directory "$WWW" >/dev/null 2>&1 & WEB=$!
+URL=http://10.0.2.2:8000
+
+echo "::group::Kịch bản người dùng (bản release)"
+adb logcat -c; adb install -g app/build/outputs/apk/release/app-release.apk
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 6; shot 01-trang-chu
+check "Mở ứng dụng bản release" "adb shell pidof $PKG >/dev/null"
+
+share "https://youtu.be/knW7-x7Y7RE?si=chiase"; sleep 10; shot 02-chia-se-youtube
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > $OUT/ui-youtube.xml
+check "1. Nhận link chia sẻ từ YouTube, đọc đúng tiêu đề, không tải trái phép" "grep -q 'HÃY TRAO CHO ANH' $OUT/ui-youtube.xml && ! adb shell ls \"'$MUSIC'\" 2>/dev/null | grep -q ."
+
+share "$URL/C%C3%B3%20Ch%E1%BA%AFc%20Y%C3%AAu%20L%C3%A0%20%C4%90%C3%A2y%20-%20S%C6%A1n%20T%C3%B9ng%20M-TP%20(Official%20MV).mp4"
+check "4-6. Chia sẻ link được phép: tải, tách MP3, tên tiếng Việt có dấu" "wait_for 60 'file \"MV\"' && adb shell ls \"'$MUSIC'\" | grep -q '\.mp3'"
+adb shell "ls -la '$MUSIC'" | tee -a $OUT/e2e.txt; shot 03-tai-xong
+
+share "$URL/trang.html"; sleep 6
+check "19. Link không phải nhạc bị từ chối, không tạo file" "[ \$(adb shell ls \"'$MUSIC'\" | wc -l) = 1 ]"
+share "$URL/hong.mp3"; sleep 12
+check "20. File hỏng báo thất bại, không tạo file" "[ \$(adb shell ls \"'$MUSIC'\" | wc -l) = 1 ]"
+
+adb shell svc wifi disable; adb shell svc data disable; sleep 5
+share "$URL/hai.mp3"; sleep 5; shot 04-mat-mang
+check "3. Nhận link khi mất mạng: chưa tải" "[ \$(adb shell ls \"'$MUSIC'\" | wc -l) = 1 ]"
+adb shell svc wifi enable; adb shell svc data enable
+check "3b. Có mạng trở lại thì tự tải" "wait_for 150 '[ \$(adb shell ls \"\\\"'$MUSIC'\\\"\" | wc -l) = 2 ]'"
+
+share "$URL/B%C3%A0i%20d%C3%A0i%2020%20ph%C3%BAt.wav"; sleep 1.5
+adb shell svc wifi disable; adb shell svc data disable; sleep 6; adb shell svc wifi enable; adb shell svc data enable
+check "9. Mất mạng giữa chừng rồi tự tiếp tục, chuyển đổi 20 phút âm thanh" "wait_for 240 '[ \$(adb shell ls \"\\\"'$MUSIC'\\\"\" | wc -l) = 3 ]'"
+adb pull "$MUSIC" $OUT/music >/dev/null 2>&1; for f in $OUT/music/*; do ffprobe -v error -show_entries format=duration,bit_rate:format_tags=title,artist -of compact "$f"; done 2>/dev/null | tee -a $OUT/e2e.txt
+sleep 4
+
+# Mở bài mới nhất từ trang chủ bằng cách tìm vị trí của nó trên màn hình.
+tap() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > $OUT/ui.xml; local p; p=$(python3 scripts/ci_find.py $OUT/ui.xml "$1") && adb shell input tap $p; }
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 2; tap "Trang chủ"; sleep 3; tap "Bài dài 20 phút"; sleep 5
+check "Phát nhạc" "wait_for 15 playing"; tap "Bài dài 20 phút"; sleep 2; shot 05-trang-chu-co-nhac
+
+adb shell input keyevent 223; sleep 3; P1=$(pos); sleep 1
+check "11. Tắt màn hình vẫn phát" "wait_for 5 playing && adb shell dumpsys power | grep -q 'mWakefulness=\(Asleep\|Dozing\)'"
+adb shell cmd connectivity airplane-mode enable; sleep 5; check "12. Chế độ máy bay vẫn phát" playing; adb shell cmd connectivity airplane-mode disable
+adb shell dumpsys deviceidle force-idle >/dev/null; sleep 240; check "17. Nghe liên tục 4 phút, màn hình tắt, máy ở chế độ Doze" playing; adb shell dumpsys deviceidle unforce >/dev/null
+adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2
+
+adb emu gsm call 0901234567 >/dev/null; check "16. Có cuộc gọi đến thì tạm dừng" "wait_for 15 '! playing'"
+adb emu gsm cancel 0901234567 >/dev/null; check "16b. Hết cuộc gọi thì phát tiếp" "wait_for 20 playing"
+adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
+adb shell am broadcast -a android.media.AUDIO_BECOMING_NOISY >/dev/null; check "15. Ngắt tai nghe thì tạm dừng" "wait_for 10 paused"
+adb shell input keyevent 126; check "14. Nút Play trên tai nghe Bluetooth" "wait_for 10 playing"
+adb shell input keyevent 127; check "14b. Nút Pause trên tai nghe Bluetooth" "wait_for 10 paused"
+
+adb logcat -d > $OUT/logcat-e2e.txt
+adb reboot; adb wait-for-device; wait_for 180 '[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]'; sleep 20; adb shell wm dismiss-keyguard
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 8; shot 06-sau-khoi-dong-lai
+tap "Phát"; check "13. Khởi động lại máy, mở ứng dụng và nghe tiếp" "wait_for 15 playing"
+check "13b. Ghi nhớ vị trí đang nghe" "[ \"\$(pos)\" -gt 60000 ]"
+sleep 2; adb shell am start -n $PKG/.MainActivity -a com.vtp.music.PLAYER >/dev/null; sleep 3; shot 07-dang-phat
+
+adb uninstall $PKG >/dev/null; check "18. Gỡ ứng dụng, file nhạc vẫn còn" "[ \$(adb shell ls \"'$MUSIC'\" | wc -l) = 3 ]"
+adb logcat -d >> $OUT/logcat-e2e.txt
+check "Không có lỗi crash" "! grep -A3 'FATAL EXCEPTION' $OUT/logcat-e2e.txt | grep -q $PKG"
+echo "::endgroup::"
+kill $WEB; echo "===== TỔNG KẾT ====="; cat $OUT/instrument-summary.txt $OUT/e2e.txt
+exit $FAILED
