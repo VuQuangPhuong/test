@@ -8,6 +8,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.provider.MediaStore
 import androidx.core.net.toUri
 import com.vtp.music.audio.AudioConverter
@@ -98,7 +99,10 @@ class LibraryRepository @Inject constructor(
                 dao.updateAll(changed)
                 val seen = found.mapTo(HashSet()) { it.uri }
                 // Khi thiếu quyền đọc, MediaStore chỉ trả file của ứng dụng: kiểm tra từng file thay vì xóa nhầm.
-                val gone = known.values.filter { it.uri !in seen && !files.exists(it.uri) && (files.canReadAll() || it.downloaded) }
+                // Bộ nhớ chưa gắn xong (vừa khởi động máy) cũng cho kết quả trống: không được coi là file đã bị xóa.
+                val mounted = Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED
+                val settled = found.isNotEmpty() || SystemClock.elapsedRealtime() > 5 * 60_000
+                val gone = if (!mounted || !settled) emptyList() else known.values.filter { it.uri !in seen && !files.exists(it.uri) && (files.canReadAll() || it.downloaded) }
                 if (gone.isNotEmpty()) gone.map { it.id }.chunked(500).forEach { dao.deleteSongs(it) }
                 fresh.size
             } finally { scanning.value = false }

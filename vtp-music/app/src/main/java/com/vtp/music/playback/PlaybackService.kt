@@ -195,7 +195,10 @@ class PlaybackService : MediaLibraryService() {
         }
         override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) { if (reason == Player.DISCONTINUITY_REASON_SEEK) fader.onSeek() }
         override fun onPlayerError(error: PlaybackException) {
-            // File đã bị xóa hoặc hỏng: bỏ qua để danh sách không bị kẹt.
+            android.util.Log.w("VtpPlayer", "Không phát được ${player.currentMediaItem?.mediaId}", error)
+            // Đang dừng (ví dụ vừa khởi động lại máy, bộ nhớ chưa sẵn sàng): giữ nguyên bài và vị trí, lần bấm Phát sau sẽ nạp lại.
+            if (!player.playWhenReady) return
+            // Đang phát mà file đã bị xóa hoặc hỏng: bỏ qua để danh sách không bị kẹt.
             if (player.hasNextMediaItem() && player.repeatMode != Player.REPEAT_MODE_ONE) { player.seekToNextMediaItem(); player.prepare() }
         }
     }

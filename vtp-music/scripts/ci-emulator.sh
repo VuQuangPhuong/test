@@ -32,7 +32,7 @@ count() { [ "$(files | grep -c .)" = "$1" ]; }
 offline() { adb shell svc wifi disable; adb shell svc data disable; }
 online() { adb shell svc wifi enable; adb shell svc data enable; }
 # Ghi chẩn đoán vào nhật ký job khi một mục trượt.
-diag() { echo "--- chẩn đoán"; files; session; adb logcat -d -t 400 | grep -E "VtpTasks|WM-Worker|AndroidRuntime|AudioFocus|HardeningEnforcer" | tail -12; adb shell dumpsys media_session | grep -E "package=|state=" | head -6; }
+diag() { echo "--- chẩn đoán"; files; session; adb logcat -d -t 400 | grep -E "VtpTasks|VtpPlayer|WM-Worker|AndroidRuntime|AudioFocus|HardeningEnforcer" | tail -12; adb shell dumpsys media_session | grep -E "package=|state=" | head -6; }
 share() { adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'$1'" -n $PKG/.MainActivity >/dev/null; }
 
 # File nguồn: video và bài hát dài, tên có dấu, phục vụ từ máy chủ web cục bộ (10.0.2.2 trong máy ảo).
@@ -99,9 +99,9 @@ adb shell input keyevent 126; check "14. Nút Play trên tai nghe Bluetooth" "wa
 adb shell input keyevent 127; check "14b. Nút Pause trên tai nghe Bluetooth" "wait_for 10 paused"
 
 adb logcat -d > $OUT/logcat-e2e.txt
-adb reboot; adb wait-for-device; wait_for 180 '[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]'; sleep 20; adb shell wm dismiss-keyguard
-adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 8; shot 06-sau-khoi-dong-lai
-tap "Phát"; check "13. Khởi động lại máy, mở ứng dụng và nghe tiếp" "wait_for 15 playing"
+adb reboot; adb wait-for-device; wait_for 180 '[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]'; sleep 5; adb shell wm dismiss-keyguard # mở sớm, khi bộ nhớ có thể chưa sẵn sàng
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 8; adb logcat -d | grep VtpPlayer | head -3; shot 06-sau-khoi-dong-lai
+sleep 10; tap "Phát"; check "13. Khởi động lại máy, mở ứng dụng và nghe tiếp" "wait_for 15 playing"
 check "13b. Ghi nhớ vị trí đang nghe" "[ \"\$(pos)\" -gt 60000 ]"
 sleep 2; adb shell am start -n $PKG/.MainActivity -a com.vtp.music.PLAYER >/dev/null; sleep 3; shot 07-dang-phat
 
