@@ -50,7 +50,11 @@ python3 scripts/ci_server.py "$WWW" $OUT/server.log & WEB=$!
 URL=http://10.0.2.2:8000
 
 echo "::group::Kịch bản người dùng (bản release)"
-adb logcat -c; adb install -g app/build/outputs/apk/release/app-release.apk
+adb logcat -c
+# Ưu tiên đúng file APK phát hành (chỉ ARM64, máy ảo tự dịch lệnh); không cài được thì dùng bản x86_64 vừa build từ cùng mã nguồn.
+echo "ABI máy ảo: $(adb shell getprop ro.product.cpu.abilist)"
+if adb install -g release/VTP-Music-v1.0.0.apk; then echo "Kiểm thử file phát hành: $(sha256sum release/VTP-Music-v1.0.0.apk)" | tee -a $OUT/e2e.txt
+else echo "Kiểm thử bản release x86_64 build từ cùng mã nguồn" | tee -a $OUT/e2e.txt; adb install -g app/build/outputs/apk/release/app-release.apk; fi
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 6; shot 01-trang-chu
 check "Mở ứng dụng bản release" "adb shell pidof $PKG >/dev/null"
 

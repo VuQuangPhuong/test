@@ -154,7 +154,7 @@ fun HomeScreen(app: App) {
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(app.playlists, key = { it.playlist.id }) { p ->
-                        Column(Modifier.width(132.dp).clip(RoundedCornerShape(14.dp)).clickable { app.nav.navigate("playlist/${p.playlist.id}") }) {
+                        Column(Modifier.width(132.dp).clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)).clickable { app.nav.navigate("playlist/${p.playlist.id}") }) {
                             Cover(p.songs.firstOrNull()?.cover(), 132.dp, shape = RoundedCornerShape(14.dp), icon = 40.dp)
                             Text(p.playlist.name, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(s(R.string.n_songs, p.songs.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -178,7 +178,7 @@ private fun CoverRow(app: App, songs: List<Song>) {
     androidx.compose.runtime.LaunchedEffect(songs.first().id) { list.scrollToItem(0) }
     LazyRow(state = list, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
     itemsIndexed(songs, key = { _, x -> x.id }) { i, x ->
-        Column(Modifier.width(132.dp).clip(RoundedCornerShape(14.dp)).clickable { app.player.connection.play(songs, i) }) {
+        Column(Modifier.width(132.dp).clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)).clickable { app.player.connection.play(songs, i) }) {
             Cover(x.cover(), 132.dp, shape = RoundedCornerShape(14.dp), icon = 40.dp)
             Text(x.title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(x.artist.ifBlank { s(R.string.unknown_artist) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

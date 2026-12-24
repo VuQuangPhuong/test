@@ -1,3 +1,5 @@
+> Repo này còn có **[VTP Music](vtp-music/README.md)**, ứng dụng nghe nhạc offline cho Android: [tải APK](vtp-music/release/VTP-Music-v1.0.0.apk).
+
 # Xưởng PDF
 
 Ứng dụng Windows chuyển Word, Excel, PowerPoint, ảnh, văn bản sang PDF, rồi xoay, xóa, kéo đổi thứ tự trang và ghép thành một file. Mọi xử lý diễn ra trên máy, không tải file lên mạng.

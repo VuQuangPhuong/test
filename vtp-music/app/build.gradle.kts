@@ -67,7 +67,6 @@ android {
     }
     buildFeatures { compose = true; buildConfig = true }
     packaging { resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/LICENSE*") }
-    testOptions { unitTests { isIncludeAndroidResources = true } }
     lint { checkReleaseBuilds = false }
 }
 
@@ -120,10 +119,8 @@ dependencies {
     implementation(libs.jaudiotagger)
 
     testImplementation(libs.junit)
-    testImplementation(libs.robolectric)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.coroutines.test)
-    testImplementation(libs.androidx.test.core)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.junit)

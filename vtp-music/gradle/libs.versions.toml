@@ -21,7 +21,6 @@ coroutines = "1.10.2"
 serialization = "1.9.0"
 reorderable = "3.0.0"
 jaudiotagger = "3.0.1"
-robolectric = "4.16"
 junit = "4.13.2"
 androidxTest = "1.7.0"
 androidxJunit = "1.3.0"
@@ -64,7 +63,6 @@ serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-jso
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 jaudiotagger = { module = "net.jthink:jaudiotagger", version.ref = "jaudiotagger" }
 junit = { module = "junit:junit", version.ref = "junit" }
-robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 androidx-test-core = { module = "androidx.test:core-ktx", version.ref = "androidxTest" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTest" }
 androidx-test-rules = { module = "androidx.test:rules", version.ref = "androidxTest" }
