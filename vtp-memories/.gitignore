@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+test-results/
+playwright-report/
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
+
+# TUYỆT ĐỐI không đưa ảnh gia đình vào repo
+VTP_MEMORIES/
+*.jpg
+*.jpeg
+*.JPG
+*.heic
+*.HEIC
+*.heif
+*.mp4
+*.mov
+*.MOV
+*.vtpbackup.zip
+vtp-scan-report*
+vtp-sync.config.json

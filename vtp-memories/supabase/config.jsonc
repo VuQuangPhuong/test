@@ -1,0 +1,17 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Cấu hình cho Supabase chạy thử trên máy (npx supabase start). Dự án thật chỉnh trên supabase.com, xem docs/SUPABASE.md.
+  "project_id": "vtp-memories",
+  "api": { "enabled": true, "port": 54321, "schemas": ["public", "graphql_public"], "extra_search_path": ["public", "extensions"], "max_rows": 1000 },
+  "db": { "port": 54322, "shadow_port": 54320, "major_version": 17 },
+  "realtime": { "enabled": true },
+  "studio": { "enabled": false },
+  "storage": { "enabled": true, "file_size_limit": "50MiB" },
+  "auth": { "enabled": true, "site_url": "http://127.0.0.1:4173", "enable_signup": true, "email": { "enable_signup": true, "enable_confirmations": false } },
+  "functions": {
+    // Khách không đăng nhập vẫn gọi được; hàm tự kiểm tra token, PIN và quyền.
+    "share": { "verify_jwt": false },
+    "tv": { "verify_jwt": false },
+    "ai-write": { "verify_jwt": true }
+  }
+}
