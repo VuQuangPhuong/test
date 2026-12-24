@@ -36,7 +36,8 @@ export function journalText(a: Album): string {
 export async function albumZip(a: Album, original: boolean, on: Progress): Promise<Blob> {
   const z = new ZipOut(), ps = albumPhotosNow(a.id), root = fileSafe(a.title);
   z.text(`${root}/nhat-ky.txt`, journalText(a)); z.text(`${root}/album.json`, JSON.stringify({ album: a, photos: ps }, null, 2));
-  for (const [i, p] of ps.entries()) { on(i, ps.length, p.caption); const meta = useLib.getState().m.photoMeta.get(p.id); const b = await getB(p.id, original ? 'original' : 'uhd'); if (b) await z.blob(`${root}/anh/${nameOf(p, i)}${original ? extOf(p, meta?.fileName) : '.webp'}`, b); }
+  for (const [i, p] of ps.entries()) { on(i, ps.length, p.caption); const meta = useLib.getState().m.photoMeta.get(p.id); const raw = await getB(p.id, original ? 'original' : p.kind === 'video' ? 'preview' : 'uhd'); const b = raw && !original ? await stripped(raw) : raw; // ảnh nhỏ không có bản xem riêng nên luôn mã hóa lại để bỏ GPS
+    if (b) await z.blob(`${root}/anh/${nameOf(p, i)}${original ? extOf(p, meta?.fileName) : '.webp'}`, b); }
   on(ps.length, ps.length);
   return z.end();
 }

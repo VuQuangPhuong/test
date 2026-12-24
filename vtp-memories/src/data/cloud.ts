@@ -156,6 +156,8 @@ async function apply(t: EntityName, rows: Record<string, unknown>[]) {
       const { row, conflicts } = mergeRemote(remote, pend);
       await db.table(t).put(row);
       for (const k of conflicts) await db.conflicts.add({ table: t, rowId: remote.id as string, ...k, at: Date.now() });
+      // Lấy bản máy chủ làm mốc mới để không báo lại cùng một xung đột.
+      if (conflicts.length) for (const o of pend) await db.outbox.update(o.seq!, { base: { ...o.base, ...Object.fromEntries(conflicts.filter((k) => k.field in o.patch).map((k) => [k.field, k.theirs])) } });
     }
   });
 }
@@ -234,7 +236,8 @@ export function syncNow(): Promise<void> {
     if (!navigator.onLine) { set({ phase: 'offline' }); return; }
     set({ phase: 'syncing', error: null });
     try {
-      do { again = false; await push(c, m.family_id); await pull(c); } while (again);
+      // Đọc trước rồi mới đẩy: nếu máy khác vừa sửa cùng chỗ thì ghi nhận xung đột thay vì đè mất.
+      do { again = false; await pull(c); if (await db.outbox.count()) { await push(c, m.family_id); await pull(c); } } while (again);
       await reconcile(c, m.role);
       set({ phase: 'idle', lastSync: Date.now() });
     } catch (e) { set({ phase: navigator.onLine ? 'error' : 'offline', error: e instanceof Error ? e.message : String(e) }); }

@@ -16,9 +16,10 @@ export function justify(photos: Photo[], width: number, target: number, gap: num
   flush(false);
   return out;
 }
+/** Đo bằng callback ref để vẫn đúng khi khung chỉ xuất hiện sau lần vẽ đầu. */
 export function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null); const [w, set] = useState(0);
-  useEffect(() => { const el = ref.current; if (!el) return; const o = new ResizeObserver(() => set(el.clientWidth)); o.observe(el); set(el.clientWidth); return () => o.disconnect(); }, []);
+  const [el, ref] = useState<T | null>(null); const [w, set] = useState(0);
+  useEffect(() => { if (!el) return; const o = new ResizeObserver(() => set(el.clientWidth)); o.observe(el); set(el.clientWidth); return () => o.disconnect(); }, [el]);
   return [ref, w] as const;
 }
 
