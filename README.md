@@ -40,3 +40,7 @@ npm test               # kiểm thử lõi (cần python3 với Pillow, python-d
 npm run test:app       # kiểm thử giao diện (cần thêm playwright, LibreOffice)
 npm run dist           # tạo bản portable và bộ cài trong dist/ (chạy trên Windows)
 ```
+
+---
+
+Repo này còn chứa **[VTP Memories](vtp-memories/README.md)**, ứng dụng album ảnh gia đình, độc lập với Xưởng PDF.

@@ -1,0 +1,78 @@
+name: VTP Memories
+
+on:
+  push:
+    paths: ['vtp-memories/**', '.github/workflows/vtp-memories.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vtp-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: vtp-memories
+
+jobs:
+  kiem-thu:
+    name: Kiểm thử giao diện
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: vtp-memories/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --trace off e2e/local.spec.ts e2e/view.spec.ts
+
+  may-chu:
+    name: Kiểm thử phân quyền trên Supabase thật
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: vtp-memories/package-lock.json }
+      - run: npm ci
+      - run: npx --yes supabase@3.8.0 start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,supavisor
+      - run: npm run test:db
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Đồng bộ nhiều thiết bị, chia sẻ, Sync Agent
+        run: |
+          node tools/build.mjs
+          bash supabase/tests/run.sh --e2e
+
+  trien-khai:
+    name: Đưa lên GitHub Pages
+    needs: [kiem-thu, may-chu]
+    # Chỉ chạy khi đã bật Pages; dùng riêng trên laptop thì bỏ qua bước này.
+    if: github.ref_name == github.event.repository.default_branch && github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: vtp-memories/package-lock.json }
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: npm ci
+      - name: Chặn khóa bí mật lọt vào trang web
+        env: { KEY: '${{ vars.VITE_SUPABASE_KEY }}' }
+        run: node -e "const k=process.env.KEY||'';let r='';try{r=JSON.parse(Buffer.from(k.split('.')[1]||'','base64url')).role}catch{}if(k.startsWith('sb_secret_')||r==='service_role'){console.error('VITE_SUPABASE_KEY đang là khóa BÍ MẬT. Hãy thay bằng khóa publishable/anon và đổi khóa cũ ngay.');process.exit(1)}"
+      - run: npm run build
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ vars.VITE_SUPABASE_KEY }}
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: vtp-memories/dist }
+      - id: deploy
+        uses: actions/deploy-pages@v4
