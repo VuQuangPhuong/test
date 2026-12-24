@@ -5,11 +5,12 @@ import { loadLib, useLib } from '@/data/lib';
 import { canEdit, purgeRemote, startCloud, useCloud, useRole } from '@/data/cloud';
 import { purgeTrash } from '@/data/repo';
 import { seedDemo } from '@/demo/seed';
+import { startFolderSync, syncFolders, useFolders } from '@/data/folderSync';
 import { usePwa } from './pwa';
 import { usePrefs } from './ui/prefs';
 import { Logo, Mark } from './ui/Logo';
 import { Icon } from './ui/icons';
-import { Btn, UiHost } from './ui/kit';
+import { Btn, toast, UiHost } from './ui/kit';
 import { PlayerHost } from './ui/player';
 import { LightboxHost } from './ui/Lightbox';
 import { Home } from './pages/Home';
@@ -53,6 +54,7 @@ function Family() {
   return (
     <>
       <a href="#noi-dung" className="btn btn-fill skip" onClick={(e) => { e.preventDefault(); document.getElementById('noi-dung')?.focus(); }}>Tới nội dung chính</a>
+      {canEdit(role) && <FolderWatch />}
       {!immersive && <Nav edit={canEdit(role)} home={loc.pathname === '/'} />}
       <main id="noi-dung" tabIndex={-1} className="outline-none">
         <Suspense fallback={<Wait />}>
@@ -69,6 +71,14 @@ function Family() {
   );
 }
 
+/** Theo dõi thư mục máy tính. Trình duyệt quên quyền sau khi đóng thì mời bấm một lần. */
+function FolderWatch() {
+  const { ask, busy, done, total } = useFolders(), [hide, setHide] = useState(false);
+  useEffect(() => { if (mode === 'real') startFolderSync((r) => toast(`Đã tự thêm ${r.added} ảnh mới từ thư mục`)); }, []);
+  if (busy) return <div role="status" className="fixed bottom-[calc(var(--nav)+12px)] left-4 z-40 rounded-full border border-line bg-paper px-5 py-2 shadow-lg">Đang xếp ảnh từ “{busy}” {done}/{total}</div>;
+  if (!ask.length || hide) return null;
+  return <div className="fixed inset-x-3 bottom-[calc(var(--nav)+12px)] z-40 mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-3 rounded-2xl border border-line bg-paper px-5 py-3 shadow-lg"><span>Cho phép đọc “{ask.map((f) => f.name).join('”, “')}” để tự thêm ảnh mới.</span><Btn sm kind="fill" onClick={async () => { const r = await syncFolders(true); if (r) toast(r.added ? `Đã thêm ${r.added} ảnh mới` : 'Không có ảnh mới'); }}>Cho phép và cập nhật</Btn><Btn sm kind="ghost" onClick={() => setHide(true)}>Để sau</Btn></div>;
+}
 const LINKS = [['/', 'Trang chủ'], ['/album', 'Album'], ['/dong-thoi-gian', 'Dòng thời gian'], ['/con', 'Hành trình của con'], ['/sang-tao', 'Góc sáng tạo']] as const;
 function Nav({ edit, home }: { edit: boolean; home: boolean }) {
   const skin = usePrefs((s) => s.skin), over = home && skin !== 'scrap', [solid, setSolid] = useState(!over);

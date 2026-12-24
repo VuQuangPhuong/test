@@ -5,9 +5,9 @@ import { db, mode } from '@/data/db';
 import { useLib } from '@/data/lib';
 import { onMobileData, retryUploads, runUploads, uploadPolicy, useCloud } from '@/data/cloud';
 import { kvSet } from '@/data/db';
-import { allowed, folderApi, fromDrop, fromInput, getFolders, ImportRun, type Incoming, markSeen, saveFolders, scanFolder, type SyncFolder } from '@/data/importer';
+import { folderApi, fromDrop, fromInput, getFolders, ImportRun, type Incoming } from '@/data/importer';
+import { addFolder, dropFolder, syncFolders, useFolders } from '@/data/folderSync';
 import { patchMany } from '@/data/repo';
-import { uid } from '@/core/types';
 import { fmtDate } from '@/core/dates';
 import { ask, Btn, Field, fmtBytes, LinkBtn, toast, Toggle } from '@/ui/kit';
 import { Icon } from '@/ui/icons';
@@ -19,7 +19,7 @@ let current: ImportRun | null = null;
 export default function Add() {
   const [q, setQ] = useSearchParams(), albums = useLib((s) => s.albums), photos = useLib((s) => s.m.photos), member = useCloud((s) => s.member);
   const [albumId, setAlbum] = useState(q.get('album') ?? ''), [keep, setKeep] = useState(false), [gps, setGps] = useState(() => localStorage.getItem('vtp.gps') === '1'), [make, setMake] = useState(false), [over, setOver] = useState(false), [, bump] = useState(0);
-  const [folders, setFolders] = useState<SyncFolder[]>([]), files = useRef<HTMLInputElement>(null), dir = useRef<HTMLInputElement>(null), cam = useRef<HTMLInputElement>(null);
+  const fs = useFolders(), folders = fs.folders, files = useRef<HTMLInputElement>(null), dir = useRef<HTMLInputElement>(null), cam = useRef<HTMLInputElement>(null);
   const ups = useLiveQuery(async () => { const a = await db.uploads.toArray(); return { n: a.length, bad: a.filter((u) => u.status === 'failed').length, left: a.reduce((s, u) => s + u.bytes - u.sent, 0) }; }, []), pol = useLiveQuery(() => uploadPolicy(), []);
   const frame = useRef(0), re = useCallback(() => { cancelAnimationFrame(frame.current); frame.current = requestAnimationFrame(() => bump((x) => x + 1)); }, []);
   const start = useCallback(async (inc: Incoming[], o: { albumId?: string | null; keepFolders?: boolean } = {}) => {
@@ -30,18 +30,15 @@ export default function Add() {
     const c = current.counts; toast([c.done && `Đã thêm ${c.done} ảnh`, c.duplicate && `${c.duplicate} ảnh đã có sẵn`, c.failed && `${c.failed} ảnh lỗi`].filter(Boolean).join(', '), { bad: !c.done && !!c.failed });
     return current;
   }, [albumId, keep, gps, re]);
-  const pull = useCallback(async (f: SyncFolder, askPerm: boolean) => { if (!(await allowed(f.handle, askPerm))) { if (askPerm) toast('Chưa được cấp quyền đọc thư mục', { bad: true }); return; } const inc = await scanFolder(f); if (!inc.length) { if (askPerm) toast(`“${f.name}” không có ảnh mới`); await markSeen(f, [], []); } else { const r = await start(inc, { albumId: f.albumId, keepFolders: f.keepFolders }); if (r) await markSeen(f, inc, r.items); } setFolders(await getFolders()); }, [start]);
+  const pull = async (id: string) => { const r = await syncFolders(true, id); if (!r) toast('Một cửa sổ khác đang quét thư mục này'); else if (useFolders.getState().ask.some((f) => f.id === id)) toast('Chưa đọc được thư mục. Hãy bấm Cho phép khi trình duyệt hỏi.', { bad: true }); else toast(r.added ? `Đã thêm ${r.added} ảnh và xếp vào album` : r.failed ? `${r.failed} file lỗi` : 'Không có ảnh mới', { bad: !r.added && r.failed > 0 }); };
   const once = useRef(false);
   useEffect(() => {
     if (once.current) return; once.current = true;
-    void getFolders().then(setFolders);
+    void getFolders().then((f) => useFolders.setState({ folders: f }));
     if (q.get('chia-se') !== null) void (async () => { const c = await caches.open('vtp-share'), out: Incoming[] = []; for (const r of await c.keys()) { const x = (await c.match(r))!; const name = decodeURIComponent(x.headers.get('x-name') ?? 'anh.jpg'); out.push({ file: new File([await x.blob()], name, { type: x.headers.get('content-type') ?? '', lastModified: Number(x.headers.get('x-mtime')) || undefined }), path: name }); await c.delete(r); } setQ({}, { replace: true }); if (out.length) void start(out); })();
   }, [q, setQ, start]);
   const run = current, c = run?.counts, total = run?.items.length ?? 0, fin = c ? c.done + c.duplicate + c.failed : 0, idle = run && !run.running;
   const guessed = idle ? run.items.filter((i) => i.state === 'done').map((i) => photos.get(i.photoId!)).filter((p) => p && p.takenGuessed) : [];
-  const addFolder = async () => {
-    try { const h = await (window as unknown as { showDirectoryPicker(o: object): Promise<FileSystemDirectoryHandle> }).showDirectoryPicker({ mode: 'read', id: 'vtp' }); const f: SyncFolder = { id: uid(), name: h.name, handle: h, albumId: albumId || null, keepFolders: keep }; await saveFolders([...folders, f]); setFolders([...folders, f]); void pull(f, true); } catch { /* người dùng bấm hủy */ }
-  };
   return (
     <div className="wrap page-pad">
       <h1 className="pb-6 text-[clamp(2.4rem,5.4vw,4.2rem)]">Thêm ảnh</h1>
@@ -70,7 +67,7 @@ export default function Add() {
             <Toggle label="Chỉ tải lên bằng Wi-Fi" on={pol?.wifiOnly ?? true} set={async (v) => { if (!v && onMobileData() && !(await ask('Dùng dữ liệu di động?', `Còn khoảng ${fmtBytes(ups?.left ?? 0)} cần tải lên. Nhà mạng có thể tính phí.`, 'Dùng dữ liệu di động'))) return; await kvSet('uploadPolicy', { ...(await uploadPolicy()), wifiOnly: v }); void runUploads(); }} />
             <div className="flex gap-2 pt-1"><Btn sm onClick={async () => { const p = await uploadPolicy(); await kvSet('uploadPolicy', { ...p, paused: !p.paused }); if (p.paused) void runUploads(); }}>{pol?.paused ? 'Tiếp tục tải lên' : 'Tạm dừng tải lên'}</Btn>{!!ups?.bad && <Btn sm onClick={() => void retryUploads()}>Thử lại</Btn>}</div></section>}
           <section className="hidden border-t border-line pt-5 sm:block"><h2 className="text-2xl">Thư mục đồng bộ</h2>
-            {folderApi() ? <><p className="py-2 text-soft">Chọn thư mục ảnh trên máy tính, ứng dụng sẽ tìm ảnh mới mỗi khi bạn bấm. Chỉ đọc, không sửa file nào.</p><ul className="grid gap-3 pb-3">{folders.map((f) => <li key={f.id} className="card flex items-center justify-between gap-2 p-3"><div className="min-w-0"><b className="block truncate font-semibold">{f.name}</b><span className="text-sm text-soft">{f.lastScan ? `Quét lúc ${new Date(f.lastScan).toLocaleString('vi-VN')}` : 'Chưa quét'}</span></div><div className="flex"><Btn sm kind="fill" onClick={() => void pull(f, true)}>Đồng bộ ngay</Btn><button className="icon-btn" aria-label={`Bỏ thư mục ${f.name}`} onClick={async () => { const n = folders.filter((x) => x.id !== f.id); await saveFolders(n); setFolders(n); }}><Icon n="close" size={18} /></button></div></li>)}</ul><Btn sm icon="folder" onClick={addFolder}>Thêm thư mục</Btn></> : <p className="py-2 text-soft">Trình duyệt này không cho ứng dụng nhớ thư mục. Hãy dùng Chrome hoặc Edge trên máy tính, hoặc bấm “Chọn thư mục” mỗi lần: ảnh đã có sẽ tự được bỏ qua.</p>}
+            {folderApi() ? <><p className="py-2 text-soft">Chọn thư mục một lần. Từ đó mỗi khi trang này mở, ảnh mới tự được thêm và mỗi thư mục con tự thành một album. Chỉ đọc, không sửa file nào.</p><ul className="grid gap-3 pb-3">{folders.map((f) => <li key={f.id} className="card flex items-center justify-between gap-2 p-3"><div className="min-w-0"><b className="block truncate font-semibold">{f.name}</b><span className="text-sm text-soft">{f.lastScan ? `Quét lúc ${new Date(f.lastScan).toLocaleString('vi-VN')}` : 'Chưa quét'}</span></div><div className="flex"><Btn sm kind="fill" disabled={!!fs.busy} onClick={() => void pull(f.id)}>Đồng bộ ngay</Btn><button className="icon-btn" aria-label={`Bỏ thư mục ${f.name}`} onClick={() => void dropFolder(f.id)}><Icon n="close" size={18} /></button></div></li>)}</ul><Btn sm icon="folder" onClick={async () => { const f = await addFolder(albumId || null); if (f) await pull(f.id); }}>Thêm thư mục</Btn>{fs.busy && <p role="status" className="pt-3">Đang xếp ảnh từ “{fs.busy}” {fs.done}/{fs.total}</p>}</> : <p className="py-2 text-soft">Trình duyệt này không cho ứng dụng nhớ thư mục. Hãy dùng Chrome hoặc Edge trên máy tính, hoặc bấm “Chọn thư mục” mỗi lần: ảnh đã có sẽ tự được bỏ qua.</p>}
             <p className="pt-3 text-sm text-soft">Muốn tự động cả khi đã đóng trình duyệt? <Link to="/huong-dan#sync-agent" className="underline">Cài VTP Sync Agent cho Windows</Link>.</p></section>
         </aside>
       </div>

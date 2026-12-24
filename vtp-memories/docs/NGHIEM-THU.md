@@ -24,6 +24,7 @@ Kiểm thử ngày 24/12/2026 bằng Chromium tự động và Supabase chạy t
 | Mất mạng giữa lúc tải lên | Đạt, tự tiếp tục | `e2e/cloud` |
 | Cài đặt PWA | Chromium xác nhận đủ điều kiện cài; mở được khi mất mạng; nhận ảnh chia sẻ (mô phỏng) | `e2e/view` |
 | Màn hình điện thoại và máy tính | Đạt ở 6 kích thước, 19 trang mỗi kích thước | `e2e/view` |
+| Thư mục máy tính tự cập nhật | Đạt khi trang đang mở: tự tạo album, thêm ảnh mới khi mở lại. Thử bằng thư mục giả lập của trình duyệt | `e2e/local` |
 | Sao lưu và khôi phục | Đạt, bản gốc khớp dung lượng và SHA-256 | `e2e/local` |
 | GitHub Actions build | Đạt, cả kiểm thử giao diện lẫn kiểm thử trên Supabase thật | Actions |
 | GitHub Actions deploy | **Chưa chạy.** Cần gộp vào nhánh mặc định và bật Pages | [TRIEN-KHAI.md](TRIEN-KHAI.md) |

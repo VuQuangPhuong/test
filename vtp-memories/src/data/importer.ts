@@ -11,7 +11,7 @@ import { fkey } from './files';
 export interface Incoming { file: File; path: string }
 export type ItemState = 'waiting' | 'working' | 'done' | 'duplicate' | 'failed';
 export interface ImportItem { name: string; path: string; state: ItemState; error?: string; photoId?: string; dupOf?: string }
-export interface ImportOpts { albumId?: string | null; keepFolders?: boolean; useGps?: boolean }
+export interface ImportOpts { albumId?: string | null; keepFolders?: boolean; useGps?: boolean; /** Tự quyết định album theo đường dẫn (đồng bộ thư mục). */ albumFor?: (path: string) => Promise<string | null> }
 
 const IMG = /\.(jpe?g|png|webp|heic|heif|gif|avif|bmp)$/i, VID = /\.(mp4|mov|m4v|webm)$/i;
 export const isMedia = (f: { name: string; type: string }) => IMG.test(f.name) || VID.test(f.name) || /^(image|video)\//.test(f.type);
@@ -138,6 +138,7 @@ export class ImportRun {
   stop() { this.stopped = true; this.resume(); }
   async retryFailed() { this.items.forEach((i) => { if (i.state === 'failed') i.state = 'waiting'; }); this.next = 0; await this.run(); }
   private async albumFor(path: string): Promise<string | null> {
+    if (this.opts.albumFor) { const job = this.lock.then(() => this.opts.albumFor!(path)); this.lock = job.catch(() => null); return job; }
     if (!this.opts.keepFolders) return this.opts.albumId ?? null;
     const parts = path.split('/').slice(0, -1);
     if (!parts.length) return this.opts.albumId ?? null;
