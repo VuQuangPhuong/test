@@ -52,7 +52,8 @@ jobs:
   trien-khai:
     name: Đưa lên GitHub Pages
     needs: [kiem-thu, may-chu]
-    if: github.ref_name == github.event.repository.default_branch
+    # Chỉ chạy khi đã bật Pages; dùng riêng trên laptop thì bỏ qua bước này.
+    if: github.ref_name == github.event.repository.default_branch && github.event.repository.has_pages
     runs-on: ubuntu-latest
     permissions: { contents: read, pages: write, id-token: write }
     environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }

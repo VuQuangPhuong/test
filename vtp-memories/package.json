@@ -5,6 +5,7 @@
   "type": "module",
   "description": "VTP Memories – Chuyện nhà mình. Album ảnh gia đình kỹ thuật số.",
   "scripts": {
+    "start": "node tools/start.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",

@@ -6,6 +6,15 @@
 
 Ứng dụng dùng được ngay trên một máy mà không cần tài khoản nào. Khi nối thêm Supabase riêng của gia đình, ảnh sẽ đồng bộ giữa các máy và chia sẻ được bằng đường link.
 
+## Dùng ngay trên laptop Windows
+
+1. Cài Node.js bản LTS từ nodejs.org (nếu chưa có).
+2. Bấm đúp **`VTP-MEMORIES.cmd`**. Trình duyệt tự mở.
+3. Bấm biểu tượng **cài đặt** ở cuối thanh địa chỉ. Từ đó mở VTP Memories từ màn hình Start, không cần file trên nữa.
+4. Vào **Thêm ảnh → Thêm thư mục**, chọn thư mục ảnh một lần, chọn **Cho phép trong mọi lần truy cập**.
+
+Ảnh nằm trong trình duyệt của máy này và không gửi đi đâu. Hãy **giữ lại thư mục ảnh gốc** và sao lưu đều: xóa dữ liệu trình duyệt là mất album. Khi có bản mới, bấm đúp `VTP-MEMORIES.cmd` một lần để cập nhật.
+
 ## Đọc theo thứ tự này
 
 | Bạn muốn | Tài liệu |
