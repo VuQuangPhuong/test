@@ -25,6 +25,7 @@ Kiểm thử ngày 24/12/2026 bằng Chromium tự động và Supabase chạy t
 | Cài đặt PWA | Chromium xác nhận đủ điều kiện cài; mở được khi mất mạng; nhận ảnh chia sẻ (mô phỏng) | `e2e/view` |
 | Màn hình điện thoại và máy tính | Đạt ở 6 kích thước, 19 trang mỗi kích thước | `e2e/view` |
 | Thư mục máy tính tự cập nhật | Đạt khi trang đang mở: tự tạo album, thêm ảnh mới khi mở lại. Thử bằng thư mục giả lập của trình duyệt | `e2e/local` |
+| Website chia sẻ trên Vercel | Đạt với thư viện `@vercel/blob` thật và kho giả lập; `vercel build` dựng được. Chưa thử trên tài khoản Vercel thật | `e2e/vercel` |
 | Thư mục chia sẻ OneDrive | Đạt: ghi PDF không kèm GPS, tự cập nhật, không đè file khác, chặn chọn nhầm thư mục gốc. Thử bằng thư mục giả lập, chưa thử với OneDrive thật | `e2e/local` |
 | Sao lưu và khôi phục | Đạt, bản gốc khớp dung lượng và SHA-256 | `e2e/local` |
 | GitHub Actions build | Đạt, cả kiểm thử giao diện lẫn kiểm thử trên Supabase thật | Actions |

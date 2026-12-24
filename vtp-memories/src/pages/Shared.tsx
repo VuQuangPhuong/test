@@ -5,6 +5,7 @@ import { fmtRange } from '@/core/dates';
 import { buildBook } from '@/core/book';
 import type { CineItem } from '@/core/playlist';
 import { cloudCfg, fn } from '@/data/cloud';
+import { guestFn, onVercel } from '@/data/vshare';
 import { Cinema } from '@/cinema/Cinema';
 import { BookReader } from '@/ui/BookReader';
 import { Gallery } from '@/ui/Gallery';
@@ -22,13 +23,13 @@ const toPhoto = (r: Record<string, unknown>): GPhoto => ({ id: r.id, w: r.w, h: 
 /** Kho xem cho khách: chỉ nói chuyện với cổng chia sẻ, không đọc gì từ kho gia đình trên máy. */
 export function useGuest(token: string | undefined) {
   const [o, setO] = useState<Open | null>(null), [err, setErr] = useState<{ code?: string; message: string } | null>(null), sess = useRef<string | null>(null), cache = useRef(new Map<string, { u: string; t: number }>()), wait = useRef<{ photoId: string; variant: Variant; ok: (u: string | null) => void }[]>([]), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const call = useCallback(<T,>(body: object) => fn<T>('share', { token, session: sess.current, ...body }), [token]);
+  const call = useCallback(<T,>(body: object) => (onVercel ? guestFn<T>({ token, session: sess.current, ...body }) : fn<T>('share', { token, session: sess.current, ...body })), [token]);
   const open = useCallback(async (pin?: string) => { try { const key = `vtp.s.${token?.slice(0, 12)}`; sess.current ??= sessionStorage.getItem(key); const r = await call<Open>({ action: 'open', pin }); if (r.session) { sess.current = r.session; sessionStorage.setItem(key, r.session); } setErr(null); setO(r); } catch (e) { setErr(e as { code?: string; message: string }); } }, [call, token]);
-  useEffect(() => { if (!cloudCfg()) setErr({ message: 'Trang này chưa được nối với máy chủ của gia đình.' }); else if (token) void open(); }, [open, token]);
+  useEffect(() => { if (!onVercel && !cloudCfg()) setErr({ message: 'Trang này chưa được nối với máy chủ của gia đình.' }); else if (token) void open(); }, [open, token]);
   const media = useCallback<Resolver>((photoId, variant) => new Promise((ok) => {
     const k = `${photoId}/${variant}`, h = cache.current.get(k); if (h && h.t > Date.now()) return ok(h.u);
     wait.current.push({ photoId, variant, ok }); clearTimeout(timer.current);
-    timer.current = setTimeout(async () => { const b = wait.current.splice(0); for (let i = 0; i < b.length; i += 40) { const part = b.slice(i, i + 40); try { const alt: Record<string, Variant[]> = { thumb: ['thumb'], preview: ['preview', 'thumb'], fhd: ['fhd', 'preview', 'thumb'], uhd: ['uhd', 'fhd', 'preview'], original: ['original'] }; const items = part.flatMap((x) => alt[x.variant]!.map((variant) => ({ photoId: x.photoId, variant }))); const r = await call<{ urls: Record<string, string>; ttl?: number }>({ action: 'urls', items }); part.forEach((x) => { const u = alt[x.variant]!.map((v) => r.urls[`${x.photoId}/${v}`]).find(Boolean); const full = u ? cloudCfg()!.url + u : null; if (full) cache.current.set(`${x.photoId}/${x.variant}`, { u: full, t: Date.now() + (r.ttl ?? 1800) * 850 }); x.ok(full); }); } catch { part.forEach((x) => x.ok(null)); } } }, 30);
+    timer.current = setTimeout(async () => { const b = wait.current.splice(0); for (let i = 0; i < b.length; i += 40) { const part = b.slice(i, i + 40); try { const alt: Record<string, Variant[]> = { thumb: ['thumb'], preview: ['preview', 'thumb'], fhd: ['fhd', 'preview', 'thumb'], uhd: ['uhd', 'fhd', 'preview'], original: ['original'] }; const items = part.flatMap((x) => alt[x.variant]!.map((variant) => ({ photoId: x.photoId, variant }))); const r = await call<{ urls: Record<string, string>; ttl?: number }>({ action: 'urls', items }); part.forEach((x) => { const u = alt[x.variant]!.map((v) => r.urls[`${x.photoId}/${v}`]).find(Boolean); const full = u ? (onVercel ? '' : cloudCfg()!.url) + u : null; if (full) cache.current.set(`${x.photoId}/${x.variant}`, { u: full, t: Date.now() + (r.ttl ?? 1800) * 850 }); x.ok(full); }); } catch { part.forEach((x) => x.ok(null)); } } }, 30);
   }), [call]);
   const photos = useCallback(async (a: GAlbum) => { const r = await call<{ photos: Record<string, unknown>[] }>({ action: 'photos', albumId: a.id }); const l = r.photos.map(toPhoto); return a.sort_mode === 'manual' ? l.sort((x, y) => x.order - y.order) : l.sort((x, y) => ((x.takenAt || '9') < (y.takenAt || '9') ? -1 : 1)); }, [call]);
   return { o, err, open, call, media, photos };

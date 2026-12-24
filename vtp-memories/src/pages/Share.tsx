@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import { useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { mode } from '@/data/db';
 import { sb, syncNow, useCloud, useRole } from '@/data/cloud';
 import { patchMany } from '@/data/repo';
@@ -7,6 +7,8 @@ import { useLib } from '@/data/lib';
 import { Link as LinkTo } from 'react-router-dom';
 import { ask, Btn, download, Field, Sheet, toast, Toggle } from '@/ui/kit';
 import { PublicAlbum } from './PublicFolder';
+import { onVercel } from '@/data/vshare';
+import { VercelSheet } from './ShareVercel';
 
 export interface LinkRow { id: string; token: string; label: string; album_ids: string[]; has_pin: boolean; expires_at: string | null; revoked_at: string | null; allow_download: boolean; allow_comments: boolean; allow_reactions: boolean; allow_upload: boolean; created_at: string }
 export const shareUrl = (token: string) => `${location.origin}${location.pathname}#/s/${token}`;
@@ -16,7 +18,7 @@ export function Qr({ url, name }: { url: string; name: string }) {
   useEffect(() => { void QRCode.toDataURL(url, { width: 720, margin: 2, color: { dark: '#3A2E27', light: '#FFFFFF' } }).then(setSrc); }, [url]);
   return src ? <div className="grid justify-items-center gap-2"><img src={src} width={190} height={190} alt="Mã QR mở album" className="rounded-lg" /><Btn sm kind="ghost" onClick={async () => download(await (await fetch(src)).blob(), `${name} - QR.png`)}>Lưu mã QR để in</Btn></div> : null;
 }
-export function LinkCard({ l, reload }: { l: LinkRow; reload: () => void }) {
+export function LinkCard({ l, reload, onRevoke, extra }: { l: LinkRow; reload: () => void; onRevoke?: () => Promise<boolean>; extra?: ReactNode }) {
   const [open, setOpen] = useState(false), albums = useLib((s) => s.m.albums), url = shareUrl(l.token);
   const dead = !!l.revoked_at || (!!l.expires_at && Date.parse(l.expires_at) < Date.now());
   const names = l.album_ids.map((x) => albums.get(x)?.title).filter(Boolean).join(', ');
@@ -24,7 +26,7 @@ export function LinkCard({ l, reload }: { l: LinkRow; reload: () => void }) {
   return (
     <li className="card grid gap-3 p-4" style={{ opacity: dead ? 0.6 : 1 }}>
       <div><b className="font-semibold">{l.label || names || 'Đường link'}</b><p className="text-sm text-soft">{[l.label && names, l.revoked_at ? 'đã thu hồi' : l.expires_at ? `${dead ? 'đã hết hạn' : 'hạn đến'} ${new Date(l.expires_at).toLocaleString('vi-VN')}` : 'không hết hạn', l.has_pin && 'có mã PIN', l.allow_download && 'cho tải ảnh', l.allow_upload && 'nhận thêm ảnh'].filter(Boolean).join(' · ')}</p></div>
-      {!dead && <><div className="flex flex-wrap gap-2"><Btn sm kind="fill" icon="copy" onClick={copy}>Sao chép</Btn>{'share' in navigator && <Btn sm icon="share" onClick={() => void navigator.share({ title: 'Chuyện nhà mình', url }).catch(() => {})}>Gửi qua Zalo, Viber, Messenger…</Btn>}<a className="btn btn-line btn-sm" href={`viber://forward?text=${encodeURIComponent(url)}`}>Viber</a><Btn sm onClick={() => setOpen(!open)}>Mã QR</Btn><Btn sm kind="danger" onClick={async () => { if (!(await ask('Thu hồi đường link?', 'Người đang có đường link này sẽ không mở được album nữa. Ảnh họ đã lưu trước đó thì không lấy lại được.', 'Thu hồi', true))) return; const { error } = await sb()!.from('share_links').update({ revoked_at: new Date().toISOString() }).eq('id', l.id); if (error) toast('Chưa thu hồi được, kiểm tra mạng rồi thử lại.', { bad: true }); else { toast('Đã thu hồi đường link'); reload(); } }}>Thu hồi</Btn></div>{open && <Qr url={url} name={l.label || names || 'VTP Memories'} />}</>}
+      {!dead && <><div className="flex flex-wrap gap-2"><Btn sm kind="fill" icon="copy" onClick={copy}>Sao chép</Btn>{'share' in navigator && <Btn sm icon="share" onClick={() => void navigator.share({ title: 'Chuyện nhà mình', url }).catch(() => {})}>Gửi qua Zalo, Viber, Messenger…</Btn>}<a className="btn btn-line btn-sm" href={`viber://forward?text=${encodeURIComponent(url)}`}>Viber</a><Btn sm onClick={() => setOpen(!open)}>Mã QR</Btn><Btn sm kind="danger" onClick={async () => { if (!(await ask('Thu hồi đường link?', 'Người đang có đường link này sẽ không mở được album nữa. Ảnh họ đã lưu trước đó thì không lấy lại được.', 'Thu hồi', true))) return; const bad = onRevoke ? !(await onRevoke()) : !!(await sb()!.from('share_links').update({ revoked_at: new Date().toISOString() }).eq('id', l.id)).error; if (bad) toast('Chưa thu hồi được, kiểm tra mạng rồi thử lại.', { bad: true }); else { toast('Đã thu hồi đường link'); reload(); } }}>Thu hồi</Btn></div>{extra}{open && <Qr url={url} name={l.label || names || 'VTP Memories'} />}</>}
     </li>
   );
 }
@@ -33,7 +35,9 @@ export function useLinks(albumId?: string) {
   const load = useCallback(async () => { let q = sb()!.from('share_links').select('*').order('created_at', { ascending: false }); if (albumId) q = q.contains('album_ids', [albumId]); const { data } = await q; set((data ?? []) as LinkRow[]); }, [albumId]);
   return [l, load] as const;
 }
-export function ShareSheet({ albumIds, title, close }: { albumIds: string[]; title: string; close: () => void }) {
+type SheetProps = { albumIds: string[]; title: string; close: () => void };
+export const ShareSheet = (p: SheetProps) => (onVercel && mode === 'real' ? <VercelSheet {...p} /> : <SupabaseSheet {...p} />);
+function SupabaseSheet({ albumIds, title, close }: SheetProps) {
   const member = useCloud((s) => s.member), role = useRole(), [links, load] = useLinks(albumIds.length === 1 ? albumIds[0] : undefined);
   const [o, setO] = useState({ label: '', pin: '', days: '30', download: false, comments: false, reactions: true, upload: false }), [busy, setBusy] = useState(false);
   useEffect(() => { if (member && role === 'owner') void load(); }, [member, role, load]);

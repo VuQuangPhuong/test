@@ -20,6 +20,7 @@
 | Bạn muốn | Tài liệu |
 |---|---|
 | Đưa trang lên mạng bằng GitHub Pages | [docs/TRIEN-KHAI.md](docs/TRIEN-KHAI.md) |
+| Website album để gửi link, miễn phí | [docs/VERCEL.md](docs/VERCEL.md) |
 | Đồng bộ nhiều máy, chia sẻ link, AI viết nhật ký | [docs/SUPABASE.md](docs/SUPABASE.md) |
 | Cài lên HONOR 400 Pro, Windows, TV | [docs/CAI-DAT.md](docs/CAI-DAT.md) |
 | Nhập thư mục VTP_MEMORIES, sao lưu, khôi phục | [docs/NHAP-VA-SAO-LUU.md](docs/NHAP-VA-SAO-LUU.md) |

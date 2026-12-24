@@ -25,3 +25,4 @@ VTP_MEMORIES/
 *.vtpbackup.zip
 vtp-scan-report*
 vtp-sync.config.json
+dist-vercel

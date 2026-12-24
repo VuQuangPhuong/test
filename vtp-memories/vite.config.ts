@@ -8,6 +8,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 const base = process.env.BASE_PATH ?? '/';
 export default defineConfig({
   base,
+  // Bản chạy trên Vercel dùng cổng chia sẻ /api của chính trang đó.
+  define: { 'import.meta.env.VITE_ON_VERCEL': JSON.stringify(process.env.VERCEL || process.env.VTP_VERCEL ? '1' : '') },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   worker: { format: 'es' },
   build: { target: 'es2022', chunkSizeWarningLimit: 900 },

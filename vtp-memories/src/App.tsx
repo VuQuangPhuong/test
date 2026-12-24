@@ -7,6 +7,7 @@ import { purgeTrash } from '@/data/repo';
 import { seedDemo } from '@/demo/seed';
 import { startFolderSync, syncFolders, useFolders } from '@/data/folderSync';
 import { startPub, updatePub, usePub } from '@/data/publicFolder';
+import { startAutoPublish } from '@/data/vshare';
 import { usePwa } from './pwa';
 import { usePrefs } from './ui/prefs';
 import { Logo, Mark } from './ui/Logo';
@@ -42,7 +43,7 @@ function Family() {
       if (mode === 'demo') { setSeed({ d: 0, t: 1 }); await seedDemo((d, t) => setSeed({ d, t })); setSeed(null); }
       startCloud();
       void purgeTrash(); setTimeout(() => void purgeRemote().catch(() => {}), 20_000);
-      if (mode === 'real') void navigator.storage?.persist?.();
+      if (mode === 'real') { void navigator.storage?.persist?.(); startAutoPublish(); }
     })();
   }, []);
   useEffect(() => { scrollTo(0, 0); }, [loc.pathname]);
@@ -61,7 +62,7 @@ function Family() {
         <Suspense fallback={<Wait />}>
           <Routes>
             <Route path="/" element={<Home />} /><Route path="/album" element={<Albums />} /><Route path="/album/:id" element={<AlbumPage />} /><Route path="/dong-thoi-gian" element={<Timeline />} />
-            {canEdit(role) && <><Route path="/them" element={<Add />} /><Route path="/studio/:id" element={<Studio />} /></>}
+            {canEdit(role) && <><Route path="/them" element={<Add key={loc.search} />} /><Route path="/studio/:id" element={<Studio />} /></>}
             <Route path="/sang-tao" element={<Inspire />} /><Route path="/con" element={<ChildPage />} /><Route path="/con/:id" element={<ChildPage />} /><Route path="/ca-nhan/*" element={<Me />} /><Route path="/trinh-chieu" element={<CinemaSetup />} /><Route path="/giao-dien" element={<Looks />} /><Route path="/tim" element={<Search />} /><Route path="/nam/:y" element={<YearPage />} /><Route path="/so-sanh" element={<Compare />} /><Route path="/noi-da-qua" element={<MapPage />} /><Route path="/huong-dan" element={<Guide />} /><Route path="/dieu-khien/:ch" element={<Remote />} />
             <Route path="*" element={<div className="wrap page-pad"><h1 className="text-4xl">Không có trang này</h1><p className="py-4"><Link className="underline" to="/">Về trang chủ</Link></p></div>} />
           </Routes>

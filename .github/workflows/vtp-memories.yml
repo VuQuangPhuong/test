@@ -29,7 +29,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --trace off e2e/local.spec.ts e2e/view.spec.ts
+      - run: npx playwright test --trace off e2e/local.spec.ts e2e/view.spec.ts e2e/vercel.spec.ts
 
   may-chu:
     name: Kiểm thử phân quyền trên Supabase thật

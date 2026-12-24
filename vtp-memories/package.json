@@ -32,6 +32,7 @@
     "@fontsource/yeseva-one": "^5.3.1",
     "@supabase/supabase-js": "^2.121.0",
     "@tanstack/react-virtual": "^3.15.4",
+    "@vercel/blob": "^3.0.1",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "exifr": "^7.1.3",
