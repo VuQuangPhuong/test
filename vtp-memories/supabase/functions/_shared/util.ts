@@ -1,6 +1,15 @@
 // Dùng thẳng REST của Supabase để hàm nhẹ và không phụ thuộc gói ngoài.
 export const URL_ = Deno.env.get('SUPABASE_URL')!;
-const KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+// Ưu tiên khóa secret kiểu mới (SUPABASE_SECRET_KEYS), vẫn chạy được với service_role kiểu cũ.
+function serverKey(): string {
+  try {
+    const k = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}') as Record<string, string>;
+    const v = k.default ?? Object.values(k)[0];
+    if (typeof v === 'string' && v) return v;
+  } catch { /* dùng khóa cũ bên dưới */ }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+}
+const KEY = serverKey();
 const ORIGINS = (Deno.env.get('APP_ORIGINS') ?? '*').split(',').map((s) => s.trim());
 
 export function cors(req: Request): Record<string, string> {

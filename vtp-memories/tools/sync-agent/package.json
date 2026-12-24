@@ -1,0 +1,10 @@
+{
+  "name": "vtp-sync-agent",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "VTP Sync Agent – theo dõi thư mục ảnh và đưa ảnh mới lên kho riêng của gia đình",
+  "bin": { "vtp-sync": "./agent.mjs" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "sharp": "^0.34.0" }
+}

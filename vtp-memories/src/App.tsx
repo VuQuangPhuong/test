@@ -6,6 +6,7 @@ import { canEdit, purgeRemote, startCloud, useCloud, useRole } from '@/data/clou
 import { purgeTrash } from '@/data/repo';
 import { seedDemo } from '@/demo/seed';
 import { usePwa } from './pwa';
+import { usePrefs } from './ui/prefs';
 import { Logo, Mark } from './ui/Logo';
 import { Icon } from './ui/icons';
 import { Btn, UiHost } from './ui/kit';
@@ -70,9 +71,9 @@ function Family() {
 
 const LINKS = [['/', 'Trang chủ'], ['/album', 'Album'], ['/dong-thoi-gian', 'Dòng thời gian'], ['/con', 'Hành trình của con'], ['/sang-tao', 'Góc sáng tạo']] as const;
 function Nav({ edit, home }: { edit: boolean; home: boolean }) {
-  const [solid, setSolid] = useState(!home);
+  const skin = usePrefs((s) => s.skin), over = home && skin !== 'scrap', [solid, setSolid] = useState(!over);
   const cloud = useCloud(), update = usePwa((s) => s.update), nav = useNavigate();
-  useEffect(() => { const f = () => setSolid(!home || scrollY > innerHeight * 0.55); f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [home]);
+  useEffect(() => { const f = () => setSolid(!over || scrollY > innerHeight * 0.55); f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [over]);
   useEffect(() => { const q = matchMedia('(max-width: 819px)'); const f = () => document.documentElement.style.setProperty('--nav', q.matches ? '70px' : '0px'); f(); q.addEventListener('change', f); return () => { q.removeEventListener('change', f); document.documentElement.style.setProperty('--nav', '0px'); }; }, []);
   const tone = solid ? 'bg-bg/95 text-ink border-line' : 'text-[#FFFDF9] border-transparent';
   const tabs: [string, string, string][] = [['/', 'home', 'Trang chủ'], ['/album', 'book', 'Album'], ...(edit ? [['/them', 'plus', 'Thêm ảnh'] as [string, string, string]] : []), ['/dong-thoi-gian', 'time', 'Thời gian'], ['/ca-nhan', 'user', 'Cá nhân']];
@@ -95,7 +96,7 @@ function Nav({ edit, home }: { edit: boolean; home: boolean }) {
       {update && <div className="fixed inset-x-0 bottom-[calc(var(--nav)+12px)] z-50 mx-auto flex w-fit items-center gap-3 rounded-full border border-line bg-paper px-5 py-2 shadow-lg">Có phiên bản mới.<Btn sm kind="fill" onClick={update}>Cập nhật</Btn></div>}
       <nav aria-label="Thanh dưới" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] min-[820px]:hidden">
         <div className="mx-auto grid h-[70px] max-w-md items-center" style={{ gridTemplateColumns: `repeat(${tabs.length},1fr)` }}>
-          {tabs.map(([to, ic, t]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `grid justify-items-center gap-0.5 text-xs ${isActive ? 'text-ink font-semibold' : 'text-soft'}`}>{ic === 'plus' ? <span className="-mt-3 grid h-[34px] w-[34px] place-items-center rounded-full bg-fill text-onfill"><Icon n="plus" size={20} /></span> : <Icon n={ic} />}<span>{t}</span></NavLink>)}
+          {tabs.map(([to, ic, t]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `grid justify-items-center gap-0.5 whitespace-nowrap text-[12px] leading-tight ${isActive ? 'text-ink font-semibold' : 'text-soft'}`}>{ic === 'plus' ? <span className="-mt-3 grid h-[34px] w-[34px] place-items-center rounded-full bg-fill text-onfill"><Icon n="plus" size={20} /></span> : <Icon n={ic} />}<span>{t}</span></NavLink>)}
         </div>
       </nav>
     </>

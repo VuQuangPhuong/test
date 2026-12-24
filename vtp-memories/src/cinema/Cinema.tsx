@@ -88,7 +88,7 @@ export function Cinema({ items, exit, age, guest, onReady, title }: { items: Cin
         </motion.div>
       </AnimatePresence>
       {(lines.length > 0 || (o.note && (lead.note || p.caption))) && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-[5vw] pb-[max(5vh,env(safe-area-inset-bottom))] pt-24" style={{ background: light ? undefined : 'linear-gradient(transparent, rgba(0,0,0,.62))', color: light ? '#4A382E' : '#FBF5EC' }}>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-[5vw] pt-24 transition-[padding] duration-500" style={{ paddingBottom: ui ? 'max(5vh, 88px)' : 'max(5vh, env(safe-area-inset-bottom))', background: light ? undefined : 'linear-gradient(transparent, rgba(0,0,0,.62))', color: light ? '#4A382E' : '#FBF5EC' }}>
           {o.note && (lead.note || p.caption) && <p className="max-w-3xl font-display text-[clamp(1.15rem,2.5vw,2.2rem)] leading-snug">{p.caption || lead.note}</p>}
           {lines.length > 0 && <p className="mt-2 text-[clamp(.9rem,1.25vw,1.25rem)] opacity-85">{lines.join('  ·  ')}</p>}
         </div>

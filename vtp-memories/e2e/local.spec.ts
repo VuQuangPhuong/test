@@ -67,3 +67,7 @@ test('xuất PDF in, ZIP, HTML offline', async ({ page, browser }) => {
   const html = unzipSync(await dl('Tạo album HTML', 'Tôi hiểu, tạo file')); expect(Object.keys(html)).toContain('index.html');
   const c = await browser.newContext(), p = await c.newPage(), errs: string[] = []; p.on('pageerror', (e) => errs.push(e.message)); await p.setContent(Buffer.from(html['index.html']!).toString()); await p.getByRole('button', { name: 'Đem in' }).click(); await expect(p.locator('.g img')).toHaveCount(5); expect(errs).toEqual([]); await c.close();
 });
+test('ảnh HEIC: chuyển đổi để xem, đọc đúng ngày, giữ nguyên bản gốc', async ({ page }) => {
+  const { HEIC } = await import('./heic'); await fresh(page); const buffer = Buffer.from(HEIC, 'base64'); await upload(page, [{ name: 'IMG.heic', mimeType: 'image/heic', buffer }]);
+  const [p] = await rows<P>(page, 'photos'); expect(p).toMatchObject({ w: 320, h: 240, takenAt: '2024-08-10T18:20:00', takenSource: 'exif', bytes: buffer.length }); expect(p!.variants).toEqual(['thumb', 'original']);
+});

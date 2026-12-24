@@ -37,9 +37,9 @@ export const processImage = (file: Blob, source?: Blob, uhd = true) => new Promi
 
 async function heicToJpeg(f: File): Promise<Blob> {
   try { const b = await createImageBitmap(f); b.close(); return f; } catch { /* trình duyệt không đọc được HEIC → chuyển đổi */ }
-  const { default: heic2any } = await import('heic2any');
-  const r = await heic2any({ blob: f, toType: 'image/jpeg', quality: 0.95 });
-  return Array.isArray(r) ? r[0]! : r;
+  // Bản "csp" không dùng eval nên chạy được dưới Content-Security-Policy chặt. Chỉ tải khi gặp HEIC.
+  const { heicTo } = await import('heic-to/csp');
+  return heicTo({ blob: f, type: 'image/jpeg', quality: 0.95 });
 }
 
 async function processVideo(file: File): Promise<Processed & { duration: number; created: string | null }> {

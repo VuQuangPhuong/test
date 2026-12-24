@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import exifr from 'exifr';
+import { readExif } from '@/core/exif';
 import { dHash, sha256Hex } from '@/core/hash';
 
 export interface Processed {
@@ -19,11 +19,7 @@ async function scale(bmp: ImageBitmap, max: number, quality = q): Promise<Blob> 
 self.onmessage = async (e: MessageEvent<{ id: number; file: Blob; source?: Blob; uhd: boolean }>) => {
   const { id, file, source, uhd } = e.data;
   try {
-    const sha256 = await sha256Hex(await file.arrayBuffer());
-    let exif: Record<string, unknown> | null = null;
-    try {
-      exif = (await exifr.parse(file, { tiff: true, exif: true, gps: true, xmp: false, reviveValues: false, translateValues: false, pick: ['DateTimeOriginal', 'CreateDate', 'ModifyDate', 'OffsetTimeOriginal', 'OffsetTimeDigitized', 'OffsetTime', 'Make', 'Model', 'LensModel', 'Orientation', 'GPSLatitude', 'GPSLongitude', 'GPSLatitudeRef', 'GPSLongitudeRef'] })) ?? null;
-    } catch { exif = null; }
+    const raw = await file.arrayBuffer(), sha256 = await sha256Hex(raw), exif = await readExif(new Uint8Array(raw));
     // 'from-image': trình duyệt tự xoay theo EXIF Orientation, nên ảnh chụp dọc luôn đúng chiều.
     const bmp = await createImageBitmap(source ?? file, { imageOrientation: 'from-image' });
     const big = Math.max(bmp.width, bmp.height);

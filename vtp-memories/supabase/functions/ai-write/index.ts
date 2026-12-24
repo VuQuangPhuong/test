@@ -1,6 +1,6 @@
 // Hỗ trợ viết nhật ký. API key chỉ nằm trong Supabase Secrets, không bao giờ xuống trình duyệt.
 // Mặc định chỉ gửi chữ; ảnh chỉ gửi khi người dùng bật đồng ý cho đúng lần gọi đó.
-import Anthropic from 'npm:@anthropic-ai/sdk';
+import Anthropic from '@anthropic-ai/sdk';
 import { Fail, rpc, serve, str, userOf } from '../_shared/util.ts';
 
 const KINDS: Record<string, string> = {

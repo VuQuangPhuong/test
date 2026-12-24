@@ -9,9 +9,10 @@
   "storage": { "enabled": true, "file_size_limit": "50MiB" },
   "auth": { "enabled": true, "site_url": "http://127.0.0.1:4173", "enable_signup": true, "email": { "enable_signup": true, "enable_confirmations": false } },
   "functions": {
-    // Khách không đăng nhập vẫn gọi được; hàm tự kiểm tra token, PIN và quyền.
+    // Các hàm tự kiểm tra: share và tv dùng token, PIN; ai-write và tv/claim hỏi máy chủ đăng nhập xem phiên có hợp lệ.
+    // Để false vì bước verify_jwt của nền tảng không hiểu khóa publishable kiểu mới.
     "share": { "verify_jwt": false },
     "tv": { "verify_jwt": false },
-    "ai-write": { "verify_jwt": true }
+    "ai-write": { "verify_jwt": false }
   }
 }

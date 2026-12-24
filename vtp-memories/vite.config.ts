@@ -15,7 +15,7 @@ export default defineConfig({
     react(), tailwindcss(),
     VitePWA({
       strategies: 'injectManifest', srcDir: 'src', filename: 'sw.ts', injectRegister: false,
-      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png}', '**/*-{vietnamese,latin}-*.woff2'], globIgnores: ['**/heic2any*'], maximumFileSizeToCacheInBytes: 4_000_000 },
+      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png}', '**/*-{vietnamese,latin}-*.woff2'], globIgnores: ['**/heic-to*'], maximumFileSizeToCacheInBytes: 4_000_000 },
       manifest: {
         id: base, name: 'VTP Memories – Chuyện nhà mình', short_name: 'VTP Memories', description: 'Lưu giữ từng khoảnh khắc, kể lại cả một hành trình.', lang: 'vi', dir: 'ltr',
         start_url: base, scope: base, display: 'standalone', orientation: 'any', background_color: '#FAF7F2', theme_color: '#FAF7F2', categories: ['photo', 'lifestyle'],

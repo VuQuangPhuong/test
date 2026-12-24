@@ -227,6 +227,30 @@ export const retryUploads = async () => { await db.uploads.where('status').equal
 
 export async function counts() { set({ pending: (await db.outbox.count()) + (await db.uploads.count()), conflicts: await db.conflicts.count() }); }
 
+/** Ảnh do Sync Agent gửi mà chưa có bản xem (HEIC, video): máy của người cập nhật bổ sung dần. */
+let filling = false;
+async function fillMissing() {
+  const r = useCloud.getState().member?.role;
+  if (filling || !store || !r || !canEdit(r) || !navigator.onLine || onMobileData()) return;
+  filling = true;
+  try {
+    const miss = (await db.photos.filter((p) => !p.deletedAt && !p.variants.includes('thumb') && p.variants.includes('original')).toArray()).slice(0, 20);
+    if (!miss.length) return;
+    const [{ processAny }, { patch }] = await Promise.all([import('./importer'), import('./repo')]);
+    for (const p of miss) {
+      const u = (await store.urls([{ photoId: p.id, variant: 'original' }])).get(fkey(p.id, 'original'));
+      const b = u ? await fetch(u).then((x) => (x.ok ? x.blob() : null)).catch(() => null) : null;
+      if (!b) continue;
+      const v = await processAny(new File([b], (await db.photoMeta.get(p.id))?.fileName ?? 'anh', { type: p.mime })).catch(() => null);
+      if (!v) continue;
+      const out = ([['thumb', v.thumb], ['preview', v.preview], ['fhd', v.fhd], ['uhd', v.uhd]] as [Variant, Blob | null][]).filter((x): x is [Variant, Blob] => !!x[1]);
+      for (const [k, x] of out) await store.put(p.id, k, x);
+      forget(p.id);
+      await patch('photos', p.id, { w: v.w, h: v.h, phash: v.phash, durationSec: v.duration ?? null, variants: [...out.map(([k]) => k), 'original'] });
+    }
+  } finally { filling = false; }
+}
+
 let running: Promise<void> | null = null, again = false;
 export function syncNow(): Promise<void> {
   if (!cloudOn()) return Promise.resolve();
@@ -242,7 +266,7 @@ export function syncNow(): Promise<void> {
       set({ phase: 'idle', lastSync: Date.now() });
     } catch (e) { set({ phase: navigator.onLine ? 'error' : 'offline', error: e instanceof Error ? e.message : String(e) }); }
     await counts();
-    void runUploads();
+    void runUploads(); void fillMissing().catch(() => {});
   })().finally(() => { running = null; });
   return running;
 }
