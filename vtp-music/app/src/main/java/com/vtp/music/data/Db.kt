@@ -15,6 +15,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import com.vtp.music.domain.Codec
+import com.vtp.music.domain.Links
 import com.vtp.music.domain.OutputFormat
 import kotlinx.coroutines.flow.Flow
 
@@ -109,7 +110,7 @@ data class Task(
     @ColumnInfo(index = true) val resultSongId: Long? = null,
     val createdAt: Long,
 ) {
-    val displayTitle get() = title ?: fileName ?: sourceUrl
+    val displayTitle get() = title ?: fileName ?: Links.decode(sourceUrl)
 }
 
 @Entity(tableName = "eq_profiles")

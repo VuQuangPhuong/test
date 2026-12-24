@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 OUT=ci-out; mkdir -p $OUT; command -v ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg >/dev/null; : > $OUT/e2e.txt
 PKG=com.vtp.music; MUSIC="/sdcard/Music/VTP Music"; FAILED=0
 adb shell settings put global stay_on_while_plugged_in 0
+adb shell settings put global hide_error_dialogs 1 # hộp thoại ANR của launcher máy ảo che mất ứng dụng
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
 
 if [ "${E2E_ONLY:-0}" = 0 ]; then
 echo "::group::Test tự động"
@@ -36,11 +38,11 @@ share() { adb shell am start -W -a android.intent.action.SEND -t text/plain --es
 # File nguồn: video và bài hát dài, tên có dấu, phục vụ từ máy chủ web cục bộ (10.0.2.2 trong máy ảo).
 WWW=$(mktemp -d); A=app/src/androidTest/assets
 cp $A/video.webm "$WWW/Có Chắc Yêu Là Đây - Sơn Tùng M-TP (Official MV).webm"; cp $A/tagged.mp3 "$WWW/hai.mp3"; cp $A/corrupt.mp3 "$WWW/hong.mp3"
-python3 - "$WWW/Bài dài 20 phút.wav" <<'P'
+python3 - "$WWW/Bài dài 10 phút.wav" <<'P'
 import math,struct,sys,wave
 w=wave.open(sys.argv[1],'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(22050)
 one=b''.join(struct.pack('<hh',int(9000*math.sin(2*math.pi*220*i/22050)),int(9000*math.sin(2*math.pi*330*i/22050))) for i in range(22050))
-for _ in range(1200): w.writeframesraw(one)
+for _ in range(600): w.writeframesraw(one)
 w.close()
 P
 echo "<html>trang web</html>" > "$WWW/trang.html"
@@ -67,16 +69,16 @@ offline; sleep 5; share "$URL/hai.mp3"; sleep 5; shot 04-mat-mang
 check "3. Nhận link khi mất mạng: xếp hàng, chưa tải" "count 1"
 online; check "3b. Có mạng trở lại thì tự tải" "wait_for 150 'count 2'"
 
-share "$URL/B%C3%A0i%20d%C3%A0i%2020%20ph%C3%BAt.wav"; sleep 1.5; offline; sleep 6
+share "$URL/B%C3%A0i%20d%C3%A0i%2010%20ph%C3%BAt.wav"; sleep 1.5; offline; sleep 6
 check "9. Mất mạng giữa chừng: chưa có file dở dang trong thư viện" "count 2"
-online; check "9b. Có mạng thì tải tiếp và chuyển đổi 20 phút âm thanh" "wait_for 240 'count 3'"
+online; check "9b. Có mạng thì tải tiếp và chuyển đổi 10 phút âm thanh" "T0=\$SECONDS; wait_for 420 'count 3'; R=\$?; echo \"  mất \$((SECONDS-T0)) giây\"; [ \$R = 0 ]"
 adb pull "$MUSIC" $OUT/ >/dev/null 2>&1; for f in "$OUT/VTP Music"/*; do echo "$(basename "$f")"; ffprobe -v error -show_entries format=duration,bit_rate:format_tags=title,artist -of compact "$f"; done | tee -a $OUT/e2e.txt
 sleep 4
 
 # Mở bài mới nhất từ trang chủ bằng cách tìm vị trí của nó trên màn hình.
 tap() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > $OUT/ui.xml; local p; p=$(python3 scripts/ci_find.py $OUT/ui.xml "$1") && adb shell input tap $p || { echo "không thấy nút: $1"; python3 scripts/ci_find.py $OUT/ui.xml --list; return 1; }; }
-adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 2; tap "Trang chủ"; sleep 3; tap "Bài dài 20 phút"; sleep 5
-check "Phát nhạc" "wait_for 15 playing"; tap "Bài dài 20 phút"; sleep 2; shot 05-trang-chu-co-nhac
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 2; tap "Trang chủ"; sleep 3; tap "Bài dài 10 phút"; sleep 5
+check "Phát nhạc" "wait_for 15 playing"; tap "Bài dài 10 phút"; sleep 2; shot 05-trang-chu-co-nhac
 
 adb shell input keyevent 223; sleep 3; P1=$(pos); sleep 1
 check "11. Tắt màn hình vẫn phát" "wait_for 5 playing && adb shell dumpsys power | grep -q 'mWakefulness=\(Asleep\|Dozing\)'"

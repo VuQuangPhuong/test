@@ -118,7 +118,7 @@ fun HomeScreen(app: App) {
     val fresh = remember(songs) { songs.sortedByDescending { it.dateAdded }.take(12) }
     val recent = remember(songs) { songs.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(8) }
     val tasks by app.add.tasks.collectAsState()
-    val active = tasks.count { it.status != COMPLETED && it.status != WAITING_SOURCE }
+    val active = tasks.count { it.status !in setOf(COMPLETED, WAITING_SOURCE, FAILED, PAUSED) }
     var menu by remember { mutableStateOf<Song?>(null) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) { VtpLogo() } }
@@ -172,7 +172,11 @@ fun HomeScreen(app: App) {
 }
 
 @Composable
-private fun CoverRow(app: App, songs: List<Song>) = LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+private fun CoverRow(app: App, songs: List<Song>) {
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    // Bài vừa thêm phải hiện ngay ở đầu hàng.
+    androidx.compose.runtime.LaunchedEffect(songs.first().id) { list.scrollToItem(0) }
+    LazyRow(state = list, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
     itemsIndexed(songs, key = { _, x -> x.id }) { i, x ->
         Column(Modifier.width(132.dp).clip(RoundedCornerShape(14.dp)).clickable { app.player.connection.play(songs, i) }) {
             Cover(x.cover(), 132.dp, shape = RoundedCornerShape(14.dp), icon = 40.dp)
@@ -180,6 +184,7 @@ private fun CoverRow(app: App, songs: List<Song>) = LazyRow(contentPadding = Pad
             Text(x.artist.ifBlank { s(R.string.unknown_artist) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
+}
 }
 
 /** Thanh nhập đường dẫn. Clipboard chỉ được đọc khi người dùng bấm "Dán liên kết". */
@@ -193,14 +198,21 @@ fun LinkBar(app: App, modifier: Modifier = Modifier, onAction: () -> Unit = {}) 
             placeholder = { Text(s(R.string.link_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) }, leadingIcon = { Icon(Icons.Rounded.Link, null) },
             trailingIcon = { if (link.isNotEmpty()) IconButton({ app.add.clear() }) { Icon(Icons.Rounded.Close, s(R.string.clear_link)) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { focus.clearFocus(); app.add.analyze(); onAction() }))
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        val paste: @Composable (Modifier) -> Unit = { m ->
             FilledTonalButton({
                 val clip = context.getSystemService(ClipboardManager::class.java).primaryClip
                 app.add.paste(clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()); onAction()
-            }, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) { Icon(Icons.Rounded.ContentPaste, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(s(R.string.paste_link), maxLines = 1) }
-            if (link.isNotBlank()) FilledTonalButton({ focus.clearFocus(); app.add.analyze(); onAction() }, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) { Text(s(R.string.analyze), maxLines = 1) }
-            Button({ focus.clearFocus(); app.add.download(); onAction() }, Modifier.weight(1.2f), enabled = link.isNotBlank(), contentPadding = PaddingValues(horizontal = 8.dp)) { Icon(Icons.Rounded.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(s(R.string.download_audio), maxLines = 1) }
+            }, m, contentPadding = PaddingValues(horizontal = 8.dp)) { Icon(Icons.Rounded.ContentPaste, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(s(R.string.paste_link), maxLines = 1) }
         }
+        val get: @Composable (Modifier) -> Unit = { m ->
+            Button({ focus.clearFocus(); app.add.download(); onAction() }, m, enabled = link.isNotBlank(), contentPadding = PaddingValues(horizontal = 8.dp)) { Icon(Icons.Rounded.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(s(R.string.download_audio), maxLines = 1) }
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            paste(Modifier.weight(1f))
+            if (link.isNotBlank()) FilledTonalButton({ focus.clearFocus(); app.add.analyze(); onAction() }, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) { Icon(Icons.Rounded.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(s(R.string.analyze), maxLines = 1) }
+            else get(Modifier.weight(1f))
+        }
+        if (link.isNotBlank()) get(Modifier.fillMaxWidth())
     }
 }
 
@@ -312,7 +324,7 @@ private fun InfoCard(app: App, i: SourceInfo) = CardBox {
             if (t.bitrate > 0) add(R.string.i_quality to "${t.bitrate / 1000} kbps → " + if (f.kbps > 0) "${f.kbps} kbps" else f.label)
         }
         i.videoId?.let { add(R.string.i_video_id to it) }
-        add(R.string.i_source to i.sourceUrl)
+        add(R.string.i_source to com.vtp.music.domain.Links.decode(i.sourceUrl))
     }
     rows.forEach { (k, v) -> Row { Text(s(k), Modifier.width(116.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(v, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) } }
     if (t != null && f.kbps * 1000 > t.bitrate && t.bitrate > 0) Text(s(R.string.upscale_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
