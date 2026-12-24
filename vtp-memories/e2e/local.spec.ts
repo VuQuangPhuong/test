@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fresh, jpegs, newAlbum, rows, upload } from './fixtures';
 type P = { id: string; w: number; h: number; takenAt: string; takenSource: string; takenGuessed: boolean; variants: string[]; bytes: number };
 test.use({ serviceWorkers: 'block' });
@@ -82,7 +84,9 @@ test('video: đọc thời lượng, tạo ảnh đại diện, xem và trình c
   const [p] = await rows<P & { kind: string; durationSec: number }>(page, 'photos'); expect(p).toMatchObject({ kind: 'video', w: 480, h: 270, bytes: buffer.length }); expect(p!.durationSec).toBeGreaterThan(1); expect(p!.variants).toContain('thumb'); expect(p!.takenAt).toMatch(/^20/);
   await page.goto(`/#/album/${id}?xem=anh`); await page.locator('[data-photo]').click(); await expect.poll(() => page.locator('video').evaluate((x: HTMLVideoElement) => x.readyState)).toBeGreaterThan(1); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Trình chiếu' }).click(); await expect.poll(() => page.locator('.cine video').evaluate((x: HTMLVideoElement) => x.currentTime)).toBeGreaterThan(0.2);
 });
-test('thư mục đồng bộ: chọn một lần, tự tạo album, mở lại trang là tự thêm ảnh mới', async ({ page }) => {
+test('thư mục đồng bộ: chọn một lần, tự tạo album, mở lại trang là tự thêm ảnh mới', async ({ playwright }) => {
+  // Cần hồ sơ trình duyệt thật: ở chế độ ẩn danh, Chrome sập khi đọc lại quyền thư mục đã lưu trong IndexedDB.
+  const ctx = await playwright.chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'vtp-prof-')), { baseURL: 'http://127.0.0.1:4173/', viewport: { width: 1366, height: 820 }, serviceWorkers: 'block', executablePath: process.env.CHROME_BIN }), page = ctx.pages()[0]!;
   // Dùng thư mục riêng của trình duyệt thay cho hộp chọn thư mục, vốn không tự động hóa được.
   await page.addInitScript(() => { Object.defineProperty(window, 'showDirectoryPicker', { configurable: true, value: async () => (await navigator.storage.getDirectory()).getDirectoryHandle('VTP_MEMORIES', { create: true }) }); });
   await fresh(page, { name: 'Nami', birth: '2024-08-10' });
@@ -93,4 +97,5 @@ test('thư mục đồng bộ: chọn một lần, tự tạo album, mở lại 
   type A = { id: string; title: string; templateId: string; privacy: string; childId?: string }; const al = await rows<A>(page, 'albums'), by = async (t: string) => { const a = (await rows<A>(page, 'albums')).find((x) => x.title === t)!; return (await rows<{ albumId: string }>(page, 'albumPhotos')).filter((x) => x.albumId === a.id).length; };
   expect(al).toHaveLength(18); expect(al.find((a) => a.title === 'Dam Cuoi')).toMatchObject({ privacy: 'private' }); expect(['love-story', 'chung-doi', 'forever', 'wedding-memories', 'hai-chung-ta']).toContain(al.find((a) => a.title === 'Dam Cuoi')!.templateId); expect(await by('Nami – Hành trình khôn lớn')).toBe(1); expect(await by('Da Lat')).toBe(1);
   await put('2025-02 Da Lat', f[3]!); await put('2025-02 Da Lat', f[4]!); await page.goto('/#/'); await page.reload(); await expect(page.getByText('Đã tự thêm 2 ảnh mới từ thư mục')).toBeVisible({ timeout: 15_000 }); expect(await by('Da Lat')).toBe(3); expect(await rows(page, 'albums')).toHaveLength(18);
+  await ctx.close();
 });

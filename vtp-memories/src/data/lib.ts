@@ -36,7 +36,10 @@ function derive(ts: Set<EntityName>) {
 const dirty = new Map<EntityName, Set<string>>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(DB_NAME[mode]) : null;
-export async function flush(tell = true) {
+/** Xếp hàng tuần tự: ai gọi flush() cũng chắc chắn thấy mọi thay đổi trước đó, kể cả lượt đang chạy dở. */
+let chain: Promise<void> = Promise.resolve();
+export function flush(tell = true): Promise<void> { return (chain = chain.then(() => flushOnce(tell), () => flushOnce(tell))); }
+async function flushOnce(tell: boolean) {
   timer = null;
   const work = [...dirty]; dirty.clear();
   if (!work.length) return;

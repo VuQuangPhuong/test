@@ -29,6 +29,8 @@ Mở địa chỉ trang của gia đình trên từng máy rồi làm theo phầ
 - Mỗi thư mục con tự thành một album, tự chọn mẫu theo tên, như Sync Agent bên dưới.
 - Sau đó hễ mở trang là ảnh mới tự được thêm; đang mở thì quét lại mỗi 2 phút.
 - Nếu trình duyệt hỏi lại quyền đọc thư mục, chọn **Cho phép trong mọi lần truy cập** để lần sau không hỏi nữa.
+- Dùng cửa sổ thường, **không dùng cửa sổ ẩn danh/InPrivate**: Chrome có lỗi làm sập trình duyệt khi nhớ thư mục ở chế độ đó.
+- Thư mục có thể nằm trong OneDrive, với điều kiện đặt **Always keep on this device**.
 - Chỉ có ở Chrome và Edge trên máy tính. Ảnh nằm trên máy đó; muốn thấy trên điện thoại thì cần Supabase.
 
 ### VTP Sync Agent: tự tải lên cả khi đã đóng trình duyệt
