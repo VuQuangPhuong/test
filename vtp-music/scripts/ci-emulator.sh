@@ -91,7 +91,10 @@ adb shell cmd connectivity airplane-mode enable; sleep 5; check "12. Chế độ
 adb shell dumpsys deviceidle force-idle >/dev/null; sleep 240; check "17. Nghe liên tục 4 phút, màn hình tắt, máy ở chế độ Doze" playing; adb shell dumpsys deviceidle unforce >/dev/null
 adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2
 
-adb emu gsm call 0901234567 >/dev/null; check "16. Có cuộc gọi đến thì tạm dừng" "wait_for 15 '! playing'"
+# Sau chế độ máy bay phải chờ máy ảo bắt lại sóng, nếu không cuộc gọi không bao giờ tới.
+ringing() { adb shell dumpsys telephony.registry | grep -q "mCallState=1"; }
+for _ in 1 2 3 4 5 6; do adb emu gsm call 0901234567 >/dev/null; wait_for 10 ringing && break; adb emu gsm cancel 0901234567 >/dev/null; sleep 5; done
+check "16. Có cuộc gọi đến thì tạm dừng" "ringing && wait_for 15 '! playing'"
 adb emu gsm cancel 0901234567 >/dev/null; check "16b. Hết cuộc gọi thì phát tiếp" "wait_for 20 playing"
 adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
 adb shell am broadcast -a android.media.AUDIO_BECOMING_NOISY >/dev/null; check "15. Ngắt tai nghe thì tạm dừng" "wait_for 10 paused"
