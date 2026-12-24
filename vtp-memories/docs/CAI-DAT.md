@@ -24,6 +24,18 @@ Mở địa chỉ trang của gia đình trên từng máy rồi làm theo phầ
 2. Bấm biểu tượng cài đặt ở cuối thanh địa chỉ → **Cài đặt**.
 3. Chuột phải vào biểu tượng dưới thanh tác vụ → Ghim.
 
+**Chia sẻ qua OneDrive (không tốn tiền, không cần Supabase):**
+
+1. Tạo thư mục riêng trong OneDrive, ví dụ `VTP_CHIA_SE`, **nằm ngoài** thư mục ảnh gốc. Đặt **Always keep on this device**.
+2. Trong ứng dụng: **Cá nhân → Chia sẻ → Chọn thư mục chia sẻ**, chọn thư mục vừa tạo, rồi bật những album muốn chia sẻ. Mỗi album thành một file PDF.
+3. Trong OneDrive: bấm **Chia sẻ** ở thư mục đó, chọn **Bất cứ ai**, **Có thể xem**, đặt mật khẩu nếu muốn, sao chép liên kết rồi dán vào ứng dụng.
+
+- Có ảnh mới thì PDF tự được ghi lại trong lúc ứng dụng đang mở; link giữ nguyên.
+- PDF không kèm GPS hay thông tin máy ảnh. Video không có trong PDF.
+- Người có link tải được file về. Tắt một album thì PDF của nó bị xóa khỏi thư mục, nhưng OneDrive có thể còn giữ trong Thùng rác, và bản người khác đã tải thì không lấy lại được.
+- Tài khoản công ty có thể đặt hạn cho link. Nhập ngày hết hạn vào ứng dụng để được nhắc trước 14 ngày.
+- Ứng dụng chỉ ghi và xóa những file do chính nó tạo.
+
 **Thư mục đồng bộ (không cần Supabase):** trang Thêm ảnh → **Thêm thư mục** → chọn `D:\VTP_MEMORIES`. Chỉ làm một lần.
 
 - Mỗi thư mục con tự thành một album, tự chọn mẫu theo tên, như Sync Agent bên dưới.
