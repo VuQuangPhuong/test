@@ -223,8 +223,11 @@ class TaskEngine @Inject constructor(
 
     // ---- Chạy nền: phân tích + tải ----
 
+    /** Worker mới phải đợi worker cũ dừng hẳn, nếu không nó sẽ thấy hàng đợi trống và bỏ sót bài. */
+    private val networkLock = Mutex()
+
     /** Trả về true nếu còn việc phải chờ mạng. */
-    suspend fun runNetwork(): Boolean {
+    suspend fun runNetwork(): Boolean = networkLock.withLock {
         ready.await()
         val deferred = ConcurrentHashMap.newKeySet<Long>()
         val workers = settings.now().parallel
@@ -239,14 +242,13 @@ class TaskEngine @Inject constructor(
                         // launch con riêng để Tạm dừng một bài không làm dừng cả hàng đợi.
                         val job = this@supervisorScope.launch { if (!download(t.id)) deferred += t.id }
                         jobs[t.id] = job
-                        job.join()
-                        jobs.remove(t.id)
-                        live.update { it - t.id }
+                        // finally: mất mạng thì WorkManager hủy cả worker; không gỡ dấu ở đây thì bài này sẽ không bao giờ được chạy lại.
+                        try { job.join() } finally { jobs.remove(t.id); live.update { it - t.id } }
                     }
                 }
             }
         }
-        return deferred.isNotEmpty()
+        deferred.isNotEmpty()
     }
 
     /** false = phải đợi mạng rồi làm lại. */
@@ -329,8 +331,7 @@ class TaskEngine @Inject constructor(
                 val t = lock.withLock { tasks.byStatus(listOf(WAITING_CONVERT)).firstOrNull() } ?: break
                 val job = launch(Dispatchers.IO) { convert(t.id) }
                 jobs[t.id] = job
-                job.join()
-                jobs.remove(t.id); live.update { it - t.id }
+                try { job.join() } finally { jobs.remove(t.id); live.update { it - t.id } }
             }
         }
     }

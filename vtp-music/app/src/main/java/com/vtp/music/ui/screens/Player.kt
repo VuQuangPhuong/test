@@ -138,7 +138,7 @@ fun MiniPlayer(app: App) {
     Surface(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).pointerInput(Unit) {
         var dx = 0f
         detectHorizontalDragGestures({ dx = 0f }, { if (dx < -120) app.player.connection.next() else if (dx > 120) app.player.connection.previous() }) { _, d -> dx += d }
-    }, RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceContainerHigh) {
+    }, RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.clickable { app.showPlayer(true) }) {
             Row(Modifier.padding(start = 8.dp, top = 8.dp, bottom = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Cover(song.cover(), 44.dp)

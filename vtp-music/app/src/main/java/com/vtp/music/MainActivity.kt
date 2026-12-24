@@ -41,7 +41,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() { super.onStart(); player.connect() }
     override fun onStop() { super.onStop(); if (!isChangingConfigurations) connection.disconnect() }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); handle(intent) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
 
     private fun handle(i: Intent) {
         when (i.action) {

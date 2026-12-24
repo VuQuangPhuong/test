@@ -48,7 +48,9 @@ class UiTest {
             }
             rule.onNodeWithText("Cài đặt").performClick(); wait("Chế độ hiển thị"); shot("cai-dat")
             for (t in listOf("Equalizer", "Nhạc tự tắt trên MagicOS?", "Giới thiệu")) { rule.onAllNodesWithText(t).onFirst().performScrollTo().performClick(); shot("cd-" + com.vtp.music.domain.Names.fold(t).filter { it.isLetter() }); it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; wait("Chế độ hiển thị") }
-            rule.onNodeWithText("Sáng").performScrollTo().performClick(); shot("giao-dien-sang"); rule.onNodeWithText("AMOLED Black").performClick()
+            runBlocking { e.settings().update { p -> p.copy(theme = com.vtp.music.data.ThemeMode.LIGHT) } }; Thread.sleep(500); shot("sang-cai-dat")
+            rule.onNodeWithText("Trang chủ").performClick(); shot("sang-trang-chu"); rule.onNodeWithText("Thư viện").performClick(); shot("sang-thu-vien")
+            runBlocking { e.settings().update { p -> p.copy(theme = com.vtp.music.data.ThemeMode.AMOLED) } }
         }
     }
 

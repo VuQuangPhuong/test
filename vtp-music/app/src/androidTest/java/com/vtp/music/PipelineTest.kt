@@ -169,6 +169,17 @@ class PipelineTest {
         e.engine().cancel(id2); assertNull(e.tasks().get(id2)); assertTrue(e.files().workDir.listFiles().orEmpty().none { it.name.startsWith("$id2.") })
     }
 
+    /** Hồi quy: worker bị hệ thống hủy giữa lúc tải (mất mạng) từng làm bài đó kẹt mãi trong hàng đợi. */
+    @Test fun worker_bi_huy_giua_chung_van_tai_tiep() = runBlocking<Unit> {
+        slow = true
+        val id = (link("/m.wav", "audio/x-wav", "tone.wav") as Submit.Added).taskId
+        withTimeout(60_000) { while ((e.engine().live.value[id]?.done ?: 0) < 50_000) delay(50) }
+        androidx.work.WorkManager.getInstance(app).cancelUniqueWork("vtp-network")
+        withTimeout(20_000) { while (e.tasks().get(id)!!.status != TaskStatus.WAITING_NETWORK) delay(50) }
+        val part = File(e.tasks().get(id)!!.tempPath!!).length(); assertTrue("$part", part in 50_000 until asset("tone.wav").size.toLong())
+        slow = false; e.engine().onNetworkRuleChanged(); await(id)
+    }
+
     @Test fun nguon_khong_duoc_phep_va_file_hong_bao_that_bai_that() = runBlocking<Unit> {
         served["/web"] = "text/html" to "<html></html>".toByteArray()
         val w = await((e.engine().submitLink(server.url("/web").toString()) as Submit.Added).taskId, TaskStatus.WAITING_SOURCE); assertEquals(TaskError.NOT_MEDIA, w.error)
