@@ -33,7 +33,22 @@ const steps = [
   ['máy ảnh trong app hoạt động', async () => {
     await btn('Quét tài liệu').click()
     const size = await until('khung hình máy ảnh', () => p.evaluate(() => { const v = document.querySelector('video'); return v?.videoWidth && !v.paused && `${v.videoWidth}x${v.videoHeight}` }))
-    console.log('      khung hình', size); await wait(2500); shot('may-anh'); console.log('      dò mép', await p.locator('video').getAttribute('data-scan'))
+    console.log('      khung hình', size); await wait(2500); shot('may-anh'); 
+    for (let i = 0; i < 8; i++) { console.log('      dò mép', await p.locator('video').getAttribute('data-scan'), '|', await p.locator('.cam-hint').textContent()); await wait(1000) }
+    console.log('      đo', JSON.stringify(await p.evaluate(async () => {
+      const v = document.querySelector('video'), out = { rvfc: 'requestVideoFrameCallback' in v, still: 'ImageCapture' in window, cores: navigator.hardwareConcurrency }
+      const med = async (fn) => { const t = []; for (let i = 0; i < 12; i++) { const a = performance.now(); await fn(); t.push(performance.now() - a) } return +t.sort((x, y) => x - y)[6].toFixed(1) }
+      const race = (pr) => Promise.race([pr, new Promise((r) => setTimeout(() => r('QUÁ GIỜ'), 12000))])
+      let n = 0; const t0 = performance.now(); if (out.rvfc) await new Promise((r) => { const f = () => { n++; performance.now() - t0 > 2000 ? r() : v.requestVideoFrameCallback(f) }; v.requestVideoFrameCallback(f); setTimeout(r, 4000) })
+      out.khungHìnhMỗiGiây = +(n / ((performance.now() - t0) / 1000)).toFixed(1)
+      for (const cpu of [false, true]) {
+        const c = document.createElement('canvas'); c.width = 240; c.height = 320; const g = c.getContext('2d', { alpha: false, willReadFrequently: cpu })
+        out['vẽ+đọc cpu=' + cpu] = await race(med(() => { g.drawImage(v, 0, 0, 240, 320); g.getImageData(0, 0, 240, 320) }))
+        out['vẽ+bitmap cpu=' + cpu] = await race(med(async () => { g.drawImage(v, 0, 0, 240, 320); (await createImageBitmap(c)).close() }))
+      }
+      out['bitmap trực tiếp'] = await race(med(async () => { (await createImageBitmap(v, { resizeWidth: 240, resizeHeight: 320, resizeQuality: 'low' })).close() }))
+      return out
+    })))
     const before = Number((await p.locator('.badge').textContent()) || 0)
     await until('nút chụp sẵn sàng', () => btn('Chụp').isEnabled()); await btn('Chụp').click()
     await p.waitForFunction((b) => Number(document.querySelector('.badge').textContent) > b, before)
