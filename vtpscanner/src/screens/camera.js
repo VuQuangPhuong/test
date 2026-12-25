@@ -117,7 +117,7 @@ export function cameraScreen(layer, { docId, onPhoto }) {
         if (!live || turn !== opening) return
         fails = 0; frames++
         const now = performance.now()
-        if (now - from > 1000) { video.dataset.scan = `${Math.round((frames * 1000) / (now - from))} lần/giây, ${hit.ms.toFixed(1)} ms`; frames = 0; from = now }
+        if (now - from > 1000) { video.dataset.scan = `${Math.round((frames * 1000) / (now - from))} lần/giây, dò ${hit.ms.toFixed(1)} ms, cả vòng ${hit.total.toFixed(0)} ms, ${hit.how}`; frames = 0; from = now }
         if (!shooting) follow(hit.corners, now)
       } catch (e) {
         console.error(e)

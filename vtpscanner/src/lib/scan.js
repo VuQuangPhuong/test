@@ -23,25 +23,50 @@ function call(op, args, transfer = []) {
   return new Promise((resolve, reject) => { waiting.set(id, { resolve, reject }); worker.postMessage({ id, op, ...args }, transfer) })
 }
 
-let small, sctx
-/**
- * Dò trên một khung hình video. Khung hình được thu nhỏ bằng GPU rồi chuyển nguyên sang luồng khác,
- * nên giao diện không phải đọc điểm ảnh.
- */
+// Hai cách lấy khung hình video, máy nào hợp cách nào thì khác nhau:
+//   bitmap: GPU thu nhỏ rồi chuyển sang luồng khác, giao diện không phải đọc điểm ảnh
+//   read:   thu nhỏ và đọc điểm ảnh ngay tại đây
+// Mấy khung hình đầu thử xen kẽ cả hai rồi giữ cách nhanh hơn.
+const TRIES = 4
+const small = {}
+let trials, mode
+const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1]
+function pickMode() {
+  if (!bitmaps) return 'read'
+  if (!mode && trials.bitmap.length >= TRIES && trials.read.length >= TRIES) mode = median(trials.bitmap) <= median(trials.read) ? 'bitmap' : 'read'
+  return mode ?? (trials.bitmap.length <= trials.read.length ? 'bitmap' : 'read')
+}
+const within = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('Đọc khung hình quá lâu')), ms) })]).finally(() => clearTimeout(t)) }
+
+/** Dò trên khung hình hiện tại của video. */
 export async function scanFrame(video) {
   const k = LIVE_SIDE / Math.max(video.videoWidth, video.videoHeight)
   const w = Math.round(video.videoWidth * k), h = Math.round(video.videoHeight * k)
-  if (!small || small.width !== w || small.height !== h) {
-    small = makeCanvas(w, h)
-    sctx = small.getContext('2d', { alpha: false, willReadFrequently: !bitmaps })
-    sctx.imageSmoothingQuality = 'medium'
+  const how = pickMode(), t0 = performance.now()
+  let s = small[how]
+  if (!s || s.c.width !== w || s.c.height !== h) {
+    const c = makeCanvas(w, h)
+    s = small[how] = { c, g: c.getContext('2d', { alpha: false, willReadFrequently: how === 'read' }) }
+    s.g.imageSmoothingQuality = how === 'read' ? 'low' : 'medium'
   }
-  sctx.drawImage(video, 0, 0, w, h)
-  let r
-  if (bitmaps) { const bitmap = await createImageBitmap(small); r = await call('frame', { bitmap }, [bitmap]) } else { const img = sctx.getImageData(0, 0, w, h); r = await call('frame', { img }, [img.data.buffer]) }
-  return { corners: r.out ? orderQuad(r.out.corners) : null, tracked: !!r.out?.tracked, ms: r.ms }
+  try {
+    s.g.drawImage(video, 0, 0, w, h)
+    let r
+    if (how === 'bitmap') { const bitmap = await within(createImageBitmap(s.c), 1500); r = await within(call('frame', { bitmap }, [bitmap]), 1500) } else { const img = s.g.getImageData(0, 0, w, h); r = await within(call('frame', { img }, [img.data.buffer]), 3000) }
+    const total = performance.now() - t0
+    if (!mode) trials[how].push(total - r.ms)
+    return { corners: r.out ? orderQuad(r.out.corners) : null, tracked: !!r.out?.tracked, ms: r.ms, total, how }
+  } catch (e) {
+    if (how === 'bitmap') { bitmaps = false; return { corners: null, tracked: false, ms: 0, total: performance.now() - t0, how } } // cách này không chạy được trên máy: chuyển hẳn sang cách kia
+    throw e
+  }
 }
-export const resetScan = () => { small = null; return call('reset', {}) }
+export function resetScan() {
+  trials = { bitmap: [], read: [] }; mode = undefined
+  small.bitmap = small.read = undefined
+  return call('reset', {})
+}
+trials = { bitmap: [], read: [] }
 
 /** Tìm 4 góc tờ giấy trong ảnh tĩnh (canvas hoặc <img>), chính xác tới cỡ điểm ảnh. Không thấy thì trả null. */
 export async function detectCorners(source, sw, sh, hint) {
