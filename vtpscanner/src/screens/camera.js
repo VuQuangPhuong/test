@@ -110,6 +110,8 @@ export function cameraScreen(layer, { docId, onPhoto }) {
     let fails = 0, frames = 0, from = performance.now()
     while (live && turn === opening) {
       await next()
+      // Đang lưu trang và chưa có trang mới để chụp: dò thưa lại, nhường máy cho việc lưu
+      if (queued && !armed) await new Promise((r) => setTimeout(r, 120))
       if (!live || turn !== opening) return
       if (!video.videoWidth || shooting) { await new Promise((r) => setTimeout(r, 30)); continue }
       try {

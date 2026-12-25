@@ -50,7 +50,7 @@ export function drawScaled(source, sw, sh, maxSide) {
   const k = Math.min(1, maxSide / Math.max(sw, sh))
   const c = makeCanvas(sw * k, sh * k)
   const g = c.getContext('2d', { willReadFrequently: true })
-  g.imageSmoothingQuality = 'high'
+  g.imageSmoothingQuality = k > 0.6 ? 'medium' : 'high' // thu nhỏ ít thì mức vừa đã đủ nét và nhanh hơn
   g.drawImage(source, 0, 0, c.width, c.height)
   return c
 }
