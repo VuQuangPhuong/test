@@ -1,6 +1,7 @@
 import { h, icon, iconBtn, toolBtn, pop, toast, chips, drag, busy } from '../ui.js'
-import { loadImage, drawScaled, makeCanvas, detectCorners, freeCanvas } from '../lib/vision.js'
-import { RATIOS, ratioValue, FULL, cornersToView, cornersFromView, orderQuad, isConvex, centeredRect, resizeRect, rectToCorners, cornersToRect, estimateAspect, clamp } from '../lib/geometry.js'
+import { loadImage, drawScaled, makeCanvas, freeCanvas } from '../lib/vision.js'
+import { detectCorners } from '../lib/scan.js'
+import { RATIOS, ratioValue, FULL, cornersToView, cornersFromView, isConvex, centeredRect, resizeRect, rectToCorners, cornersToRect, estimateAspect, clamp } from '../lib/geometry.js'
 
 /** Màn hình cắt. simple: chỉ khung chữ nhật tự do. page: { corners, mode, ratio, turns }. onDone nhận { corners, mode, ratio }. */
 export function cropScreen(layer, { blob, canvas: given, page, onDone, title = 'Cắt trang', simple = false }) {
@@ -133,10 +134,10 @@ export function cropScreen(layer, { blob, canvas: given, page, onDone, title = '
   })
 
   async function auto() {
-    const hit = await busy('Đang tìm mép giấy…', () => detectCorners(view, W, H, 560).then((x) => x ?? false))
+    const hit = await busy('Đang tìm mép giấy…', () => detectCorners(view, W, H).then((x) => x ?? false))
     if (hit === undefined) return
     if (!hit) return toast('Không thấy mép giấy rõ ràng. Hãy kéo 4 góc bằng tay.', true)
-    mode = 'quad'; quad = orderQuad(hit.corners); drawSeg(); paint()
+    mode = 'quad'; quad = hit; drawSeg(); paint()
   }
   function full() { if (mode === 'rect') { ratio = 'auto'; ratioChips.set('auto'); rect = { x: 0, y: 0, w: 1, h: 1 } } else quad = FULL.map((p) => ({ ...p })); paint() }
   function done() {

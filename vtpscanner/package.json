@@ -1,6 +1,6 @@
 {
   "name": "vtpscanner",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "VTPScanner - quét tài liệu thành PDF trên iPhone và Android, xử lý hoàn toàn trên máy.",
@@ -10,6 +10,7 @@
     "sync": "vite build && cap sync",
     "icons": "node tools/make-icons.mjs",
     "test": "node --test test/unit.test.mjs",
+    "test:scan": "node test/quad.bench.mjs && node test/detect.e2e.mjs",
     "test:app": "vite build && node test/app.e2e.mjs"
   },
   "dependencies": {

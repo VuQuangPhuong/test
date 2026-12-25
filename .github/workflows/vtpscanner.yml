@@ -92,6 +92,7 @@ jobs:
       - run: npm ci && npm i --no-save playwright && npx playwright install --with-deps chromium webkit
       - run: sudo apt-get update -q && sudo apt-get install -y poppler-utils ffmpeg fonts-dejavu
       - run: npm test
+      - run: npm run test:scan
       - run: node test/app.e2e.mjs
         env: { BROWSER: webkit }
       - uses: actions/upload-artifact@v4

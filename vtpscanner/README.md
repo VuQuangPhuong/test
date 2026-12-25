@@ -4,7 +4,7 @@ Quét tài liệu bằng điện thoại thành PDF, cho Android và iPhone. Ả
 
 ## Tính năng
 
-- **Quét**: tự tìm mép giấy, tự chụp khi giữ yên máy, nắn phẳng ảnh chụp nghiêng, chụp liên tiếp nhiều trang.
+- **Quét**: tự tìm mép giấy A3, A4, A5 theo từng khung hình, tự chụp khi giữ yên khoảng nửa giây, nắn phẳng ảnh chụp nghiêng, chụp liên tiếp nhiều trang.
 - **Cắt, xoay, lật**: kéo 4 góc có kính lúp, hoặc khung chữ nhật theo tỷ lệ A4, Letter, thẻ CCCD, 1:1, 4:3, 3:2, 16:9.
 - **Ghép**: 2–4 ảnh vào một trang A4 (có mẫu CCCD hai mặt đúng cỡ thật), ghép nhiều tài liệu, kéo để đổi thứ tự trang.
 - **Màu**: làm rõ (xoá bóng, trắng nền), ảnh gốc, xám, đen trắng, chỉnh sáng và tương phản.
@@ -42,6 +42,7 @@ Với Sideloadly: tải `VTPScanner-iPhone` ở tab **Actions** của GitHub, gi
 npm install
 npm run dev        # chạy trên trình duyệt
 npm test           # kiểm thử hình học
+npm run test:scan  # tốc độ và độ chính xác dò mép giấy
 npm run test:app   # kiểm thử toàn luồng (cần playwright, ffmpeg, poppler)
 npm run sync       # build web và chép vào android/ và ios/
 cd android && ./gradlew assembleRelease
@@ -51,6 +52,6 @@ Bản phát hành Android phải ký bằng cùng một khoá thì mới cài đ
 
 | Thư mục | Nội dung |
 |---|---|
-| `src/lib` | Dò mép và bộ lọc (OpenCV trong worker), lưu trữ IndexedDB, xuất file |
+| `src/lib` | `quad.js` dò và bám 4 góc giấy, bộ lọc OpenCV, lưu trữ IndexedDB, xuất file |
 | `src/screens` | Các màn hình |
 | `native/vtp-native` | Phần native: soạn email kèm file, lưu vào Download |

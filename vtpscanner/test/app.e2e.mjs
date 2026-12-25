@@ -51,6 +51,7 @@ else await step('tự chụp khi giấy đứng yên, không chụp lặp cùng 
   await p.getByText('Đã chụp. Đặt trang tiếp theo.').waitFor()
   await p.waitForTimeout(2500)
   assert.equal(await p.locator('.badge').textContent(), '1')
+  const scan = await p.locator('video').getAttribute('data-scan'); console.log('     dò mép', scan); assert.ok(parseInt(scan) >= 9, scan) // máy ảnh giả phát 10 hình/giây
 })
 if (!WK) await step('chụp tay thêm một trang', async () => {
   await btn('Chụp').click(); await p.waitForFunction(() => document.querySelector('.badge').textContent === '2')

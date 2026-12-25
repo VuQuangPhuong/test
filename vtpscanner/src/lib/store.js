@@ -1,5 +1,6 @@
-import { loadImage, drawScaled, toBlob, renderPage, detectCorners, freeCanvas } from './vision.js'
-import { FULL, orderQuad } from './geometry.js'
+import { loadImage, drawScaled, toBlob, renderPage, freeCanvas } from './vision.js'
+import { detectCorners } from './scan.js'
+import { FULL } from './geometry.js'
 
 const ORIGINAL_SIDE = 3600 // khoảng 300 dpi trên khổ A4
 let dbp
@@ -85,25 +86,28 @@ export async function savePage(page, original) {
 
 /**
  * Thêm một ảnh thành trang mới của tài liệu.
+ * source: Blob, hoặc canvas vừa chụp (khỏi phải nén rồi giải nén lại).
+ * opts.hint: khung đang thấy trên màn hình lúc bấm chụp, giúp tìm góc nhanh hơn.
  * opts.raw: giữ nguyên ảnh, không dò mép và không lọc (dùng cho trang ghép).
  */
-export async function addPage(doc, blob, opts = {}) {
-  const img = await loadImage(blob)
-  const c = drawScaled(img, img.naturalWidth, img.naturalHeight, ORIGINAL_SIDE)
+export async function addPage(doc, source, opts = {}) {
+  const img = source instanceof Blob ? await loadImage(source) : source
+  const c = drawScaled(img, img.naturalWidth ?? img.width, img.naturalHeight ?? img.height, ORIGINAL_SIDE)
+  if (img instanceof HTMLCanvasElement) freeCanvas(img)
   let corners = opts.corners
   if (!corners && !opts.raw) {
-    const hit = await detectCorners(c, c.width, c.height)
-    if (hit) corners = orderQuad(hit.corners)
+    // Ảnh tĩnh có thể rộng hơn khung hình video; chỉ dùng gợi ý khi cùng tỷ lệ
+    const same = opts.hint && Math.abs(opts.hint.aspect / (c.width / c.height) - 1) < 0.02
+    corners = await detectCorners(c, c.width, c.height, same ? opts.hint.corners : undefined)
   }
-  const original = await toBlob(c, 'image/jpeg', 0.93)
-  freeCanvas(c)
+  const packed = await pack(await toBlob(c, 'image/jpeg', 0.93))
   const page = {
     id: uid(), corners: corners ?? FULL, mode: 'quad', ratio: 'auto', turns: 0, flipH: false, flipV: false,
     filter: opts.raw ? 'none' : opts.filter ?? 'enhance', brightness: 0, contrast: 0, marks: [],
   }
-  const packed = await pack(original)
   await tx(['blobs'], 'readwrite', (b) => { b.put(packed, 'o:' + page.id) })
-  await savePage(page, original)
+  await savePage(page, c)
+  freeCanvas(c)
   // đọc lại tài liệu: có thể vừa có trang khác được thêm
   const fresh = (await getDoc(doc.id)) ?? doc
   const at = opts.after ? fresh.pages.indexOf(opts.after) + 1 : fresh.pages.length

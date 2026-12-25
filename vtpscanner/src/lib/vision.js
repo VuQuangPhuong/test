@@ -63,18 +63,10 @@ export function toCanvas(out) {
 export const toBlob = (c, type = 'image/jpeg', q = 0.92) =>
   new Promise((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error('Không đủ bộ nhớ để tạo ảnh'))), type, q))
 
-/** Dò mép giấy trong canvas/video. Trả về 4 góc chuẩn hoá hoặc null. */
-export async function detectCorners(source, sw, sh, side = 480) {
-  const c = drawScaled(source, sw, sh, side)
-  const img = pixels(c)
-  freeCanvas(c)
-  return call('detect', { img })
-}
-
-/** Dựng trang hoàn chỉnh (cắt, xoay, lọc, chữ ký) từ ảnh gốc và thông số chỉnh sửa. */
+/** Dựng trang hoàn chỉnh (cắt, xoay, lọc, chữ ký) từ ảnh gốc (Blob hoặc canvas) và thông số chỉnh sửa. */
 export async function renderPage(page, original, maxSide) {
-  const img = await loadImage(original)
-  const iw = img.naturalWidth, ih = img.naturalHeight
+  const img = original instanceof Blob ? await loadImage(original) : original
+  const iw = img.naturalWidth ?? img.width, ih = img.naturalHeight ?? img.height
   const out = outputSize(page.corners, iw, ih, page.mode === 'rect' ? null : ratioValue(page.ratio), maxSide)
   const natural = outputSize(page.corners, iw, ih, page.mode === 'rect' ? null : ratioValue(page.ratio))
   // Ảnh nguồn chỉ cần lớn hơn kết quả một chút

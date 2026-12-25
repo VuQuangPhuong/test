@@ -33,7 +33,7 @@ const steps = [
   ['máy ảnh trong app hoạt động', async () => {
     await btn('Quét tài liệu').click()
     const size = await until('khung hình máy ảnh', () => p.evaluate(() => { const v = document.querySelector('video'); return v?.videoWidth && !v.paused && `${v.videoWidth}x${v.videoHeight}` }))
-    console.log('      khung hình', size); await wait(2500); shot('may-anh')
+    console.log('      khung hình', size); await wait(2500); shot('may-anh'); console.log('      dò mép', await p.locator('video').getAttribute('data-scan'))
     const before = Number((await p.locator('.badge').textContent()) || 0)
     await until('nút chụp sẵn sàng', () => btn('Chụp').isEnabled()); await btn('Chụp').click()
     await p.waitForFunction((b) => Number(document.querySelector('.badge').textContent) > b, before)
