@@ -236,7 +236,11 @@ function rate(q, mag, thr, W, H) {
   return sum * (0.5 + worst / 2) * Math.pow(a, 0.4) * (1 + 0.12 * sheet)
 }
 
-/** Dò từ đầu. Trả về { quad, score } hoặc null. */
+/**
+ * Dò từ đầu. Trả về { quad, score } hoặc null.
+ * opts.fast: dừng ngay khi đã có khung đủ tốt. opts.part 'edges' | 'tones': chỉ làm một nửa các phép thử,
+ * để khung hình chưa có giấy cũng xong nhanh (nửa còn lại dành cho khung hình kế tiếp).
+ */
 export function detectQuad(rgba, W, H, opts = {}) {
   const n = W * H
   const gray = toGray(rgba, n, buf('gray', Uint8Array, n)), sat = toSat(rgba, n, buf('sat', Uint8Array, n))
@@ -262,13 +266,13 @@ export function detectQuad(rgba, W, H, opts = {}) {
     }
   }
   const minBox = n * 0.08
-  for (const thr of [30, 14, 7]) {
+  for (const thr of opts.part === 'tones' ? [] : [30, 14, 7]) {
     for (let i = 0; i < n; i++) mask[i] = mag[i] > thr ? 1 : 0
     hulls(mask, 0, W, H, minBox, consider)
     if (thr > 7) hulls(mask, 1, W, H, minBox, consider)
     if (best && best.score > 0.62 && opts.fast) break
   }
-  if (!(best && best.score > 0.62 && opts.fast)) {
+  if (opts.part !== 'edges' && !(best && best.score > 0.62 && opts.fast)) {
     const tg = otsu(smooth, n), ts = otsu(satS, n)
     // Ánh sáng lệch làm một ngưỡng cắt đôi tờ giấy: thử thêm ngưỡng riêng trong vùng tối và vùng sáng
     for (const t of [tg, otsu(smooth, n, 0, tg), otsu(smooth, n, tg + 1, 255)]) {

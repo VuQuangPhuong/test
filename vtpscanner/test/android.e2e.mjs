@@ -34,7 +34,7 @@ const steps = [
     await btn('Quét tài liệu').click()
     const size = await until('khung hình máy ảnh', () => p.evaluate(() => { const v = document.querySelector('video'); return v?.videoWidth && !v.paused && `${v.videoWidth}x${v.videoHeight}` }))
     console.log('      khung hình', size); await wait(2500); shot('may-anh'); 
-    for (let i = 0; i < 8; i++) { console.log('      dò mép', await p.locator('video').getAttribute('data-scan'), '|', await p.locator('.cam-hint').textContent()); await wait(1000) }
+    for (let i = 0; i < 8; i++) { i || console.log('      lần dò đầu', await p.locator('video').getAttribute('data-first'), 'ms'); console.log('      dò mép', await p.locator('video').getAttribute('data-scan'), '|', await p.locator('.cam-hint').textContent()); await wait(1000) }
     console.log('      đo', JSON.stringify(await p.evaluate(async () => {
       const v = document.querySelector('video'), out = { rvfc: 'requestVideoFrameCallback' in v, still: 'ImageCapture' in window, cores: navigator.hardwareConcurrency }
       const med = async (fn) => { const t = []; for (let i = 0; i < 12; i++) { const a = performance.now(); await fn(); t.push(performance.now() - a) } return +t.sort((x, y) => x - y)[6].toFixed(1) }

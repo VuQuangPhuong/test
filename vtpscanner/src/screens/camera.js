@@ -116,6 +116,7 @@ export function cameraScreen(layer, { docId, onPhoto }) {
         const hit = await scanFrame(video)
         if (!live || turn !== opening) return
         fails = 0; frames++
+        video.dataset.first ??= Math.round(hit.total)
         const now = performance.now()
         if (now - from > 1000) { video.dataset.scan = `${Math.round((frames * 1000) / (now - from))} lần/giây, dò ${hit.ms.toFixed(1)} ms, cả vòng ${hit.total.toFixed(0)} ms, ${hit.how}`; frames = 0; from = now }
         if (!shooting) follow(hit.corners, now)

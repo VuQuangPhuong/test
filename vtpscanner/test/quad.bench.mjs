@@ -26,7 +26,7 @@ for (const desk of ['wood', 'gray', 'light', 'dark']) {
   const near = SHOTS[0].corners.map(([x, y]) => ({ x: (x / 1500) * A[1], y: (y / 2000) * A[2] }))
   const wrong = detectQuad(...A, { fast: true }), stuck = trackQuad(...A, near)
   if (wrong || stuck) bad++
-  console.log(`bàn trống (${desk}): ${wrong ? 'NHẬN NHẦM ' + wrong.score.toFixed(2) : 'không nhận nhầm'}, ${stuck ? 'BÁM NHẦM' : 'nhả khung khi lấy giấy đi'}`)
+  console.log(`bàn trống (${desk}): ${wrong ? 'NHẬN NHẦM ' + wrong.score.toFixed(2) : 'không nhận nhầm'}, dò ${med(() => detectQuad(...A, { fast: true, part: 'edges' })).toFixed(1)}/${med(() => detectQuad(...A, { fast: true, part: 'tones' })).toFixed(1)} ms, ${stuck ? 'BÁM NHẦM' : 'nhả khung khi lấy giấy đi'}`)
 }
 const [dir, out] = process.argv.slice(2)
 if (dir) for (const f of readdirSync(dir)) {

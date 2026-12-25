@@ -27,13 +27,16 @@ function call(op, args, transfer = []) {
 //   bitmap: GPU thu nhỏ rồi chuyển sang luồng khác, giao diện không phải đọc điểm ảnh
 //   read:   thu nhỏ và đọc điểm ảnh ngay tại đây
 // Mấy khung hình đầu thử xen kẽ cả hai rồi giữ cách nhanh hơn.
-const TRIES = 4
+const TRIES = 5
 const small = {}
 let trials, mode
 const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1]
 function pickMode() {
   if (!bitmaps) return 'read'
-  if (!mode && trials.bitmap.length >= TRIES && trials.read.length >= TRIES) mode = median(trials.bitmap) <= median(trials.read) ? 'bitmap' : 'read'
+  if (!mode && trials.bitmap.length >= TRIES && trials.read.length >= TRIES) {
+    // bỏ lần đầu còn "nguội"; ngang ngửa nhau thì chọn bitmap vì giao diện được rảnh tay
+    mode = median(trials.bitmap.slice(1)) <= median(trials.read.slice(1)) * 1.5 ? 'bitmap' : 'read'
+  }
   return mode ?? (trials.bitmap.length <= trials.read.length ? 'bitmap' : 'read')
 }
 const within = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('Đọc khung hình quá lâu')), ms) })]).finally(() => clearTimeout(t)) }

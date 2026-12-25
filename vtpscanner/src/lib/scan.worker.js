@@ -1,7 +1,7 @@
 // Luồng riêng cho máy ảnh: không bao giờ phải chờ việc xử lý trang ở luồng OpenCV.
 import { detectQuad, trackQuad, polishQuad } from './quad.js'
 
-let prev = null, age = 0, view, ctx
+let prev = null, age = 0, turn = 0, warm = true, view, ctx
 const FULL_EVERY = 12 // cứ 12 khung hình thì dò lại từ đầu một lần, phòng khi đang bám nhầm
 
 function read(bitmap) {
@@ -20,10 +20,11 @@ const clamp = (q) => q.map((p) => ({ x: Math.min(1, Math.max(0, p.x)), y: Math.m
 const ops = {
   reset() { prev = null; return null },
   frame({ bitmap, img }) {
+    warm = false
     const { data, width: W, height: H } = bitmap ? read(bitmap) : img
     let hit = prev && ++age < FULL_EVERY ? trackQuad(data, W, H, px(prev, W, H)) : null
     const tracked = !!hit
-    if (!hit) { hit = detectQuad(data, W, H, { fast: true }); age = 0 }
+    if (!hit) { hit = detectQuad(data, W, H, { fast: true, part: prev ? undefined : turn++ % 2 ? 'tones' : 'edges' }); age = 0 }
     if (!hit && prev) hit = trackQuad(data, W, H, px(prev, W, H))
     prev = hit ? norm(hit.quad, W, H) : null
     return prev && { corners: clamp(prev), tracked }
@@ -65,3 +66,14 @@ onmessage = ({ data: { id, op, ...a } }) => {
 let bitmaps = false
 try { bitmaps = !!new OffscreenCanvas(2, 2).getContext('2d') } catch {}
 postMessage({ hello: true, bitmaps })
+
+// Chạy nháp trên hình tự vẽ để trình duyệt biên dịch sẵn mã; nếu không, lần dò đầu tiên trên máy yếu mất cả giây.
+function rehearse(n) {
+  if (!warm || !n) return
+  const W = 240, H = 320, d = new Uint8ClampedArray(W * H * 4)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) d.fill(x > 40 + n && x < 200 && y > 50 && y < 280 - n ? 215 : 60 + ((x * 7 + y * 13) % 24), (y * W + x) * 4, (y * W + x) * 4 + 4)
+  const hit = detectQuad(d, W, H)
+  if (hit) trackQuad(d, W, H, hit.quad)
+  setTimeout(rehearse, 0, n - 1)
+}
+setTimeout(rehearse, 0, 12)
