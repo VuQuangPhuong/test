@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+# Khóa ký và mật khẩu không bao giờ được đưa vào mã nguồn
+*.jks
+*.keystore
+keystore.properties

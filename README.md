@@ -44,3 +44,5 @@ npm run dist           # tạo bản portable và bộ cài trong dist/ (chạy 
 ---
 
 Repo này còn chứa **[VTP Memories](vtp-memories/README.md)**, ứng dụng album ảnh gia đình, độc lập với Xưởng PDF.
+
+Và **[Đo Nhà 3D](do-nha-3d/README.md)**, app Android đo không gian 3D bằng camera, cũng độc lập.
