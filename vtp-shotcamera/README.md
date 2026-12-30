@@ -1,4 +1,4 @@
-# VTP ShotCamera 1.1.0
+# VTP ShotCamera 1.2.0
 
 Ứng dụng Android chụp ảnh hiện trường có đóng dấu thời gian, vị trí, nội dung công việc. Không quảng cáo, không thu phí, không máy chủ.
 
@@ -17,11 +17,11 @@ Giới hạn cần biết:
 
 - Vùng ngay dưới và sát mép watermark có được mã hóa lại.
 - Ảnh PNG, HEIC, WebP và JPEG lũy tiến không đi được đường trên; ứng dụng giải mã rồi lưu JPEG chất lượng 100, giữ đủ số pixel nhưng không giống hệt từng pixel. Màn hình chi tiết ảnh ghi rõ ảnh đã đi đường nào.
-- Chất lượng ảnh gốc do camera của máy quyết định; ứng dụng không làm ảnh nét hơn camera.
+- Chất lượng ảnh gốc do camera của máy quyết định; ứng dụng không làm ảnh nét hơn camera. Xử lý riêng của hãng (AI, ghép nhiều khung khi zoom) chỉ chạy trong ứng dụng Camera của máy; cần chất lượng đó thì dùng nút **Chụp bằng Camera của máy**.
 
 ## Cài đặt trên điện thoại
 
-Tải APK: [VTP-ShotCamera-v1.1.0.apk](https://github.com/VuQuangPhuong/test/raw/claude/admiring-maxwell-1pybbx/vtp-shotcamera/release/VTP-ShotCamera-v1.1.0.apk)
+Tải APK: [VTP-ShotCamera-v1.2.0.apk](https://github.com/VuQuangPhuong/test/raw/claude/admiring-maxwell-1pybbx/vtp-shotcamera/release/VTP-ShotCamera-v1.2.0.apk)
 
 Xem [docs/CAI_DAT_HONOR.md](docs/CAI_DAT_HONOR.md).
 

@@ -1,5 +1,13 @@
 # Lịch sử thay đổi
 
+## 1.2.0 (30/12/2026)
+
+- Zoom tự chuyển sang ống tele hoặc góc rộng khi máy mở các ống này cho ứng dụng dưới dạng camera riêng. Trước đây ứng dụng chỉ dùng ống chính nên zoom 5× là cắt và phóng to ảnh, bị mờ.
+- Ống tele không lấy nét được vì vật quá gần thì tự quay về ống chính.
+- Khi ảnh vẫn phải phóng to kỹ thuật số, khung ngắm báo và cho chụp ngay bằng ứng dụng Camera của máy; ảnh trả về được đóng dấu như thường.
+- Rời ứng dụng rồi quay lại, khung ngắm giữ đúng mức zoom đang hiện (trước đây nút ghi 5× nhưng ảnh về 1×).
+- Chạm ô “12 MP · 4:3” để xem máy mở những ống kính nào và đang dùng ống nào.
+
 ## 1.1.0 (23/12/2026)
 
 - Mỗi lần chụp chỉ còn **một ảnh** trong thư viện máy (ảnh có watermark). Ảnh gốc cất riêng trong ứng dụng để sửa lại watermark khi cần. Cặp ảnh trùng do bản cũ tạo ra được tự động dọn sau khi cập nhật. Cần hai ảnh như trước thì bật lại trong Cài đặt.

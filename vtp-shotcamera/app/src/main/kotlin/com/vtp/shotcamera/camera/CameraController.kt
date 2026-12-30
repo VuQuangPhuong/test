@@ -4,12 +4,18 @@ package com.vtp.shotcamera.camera
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.CaptureResult
+import android.hardware.camera2.TotalCaptureResult
 import android.location.Location
 import android.media.MediaActionSound
 import android.util.Range
 import android.util.Size
 import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
@@ -44,8 +50,6 @@ import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.max
-
-data class LensInfo(val id: String, val front: Boolean, val label: String, val eqFocal: Float?)
 
 enum class Enhance(val label: String, val mode: Int) {
     NONE("Tắt", ExtensionMode.NONE), AUTO("Tự động", ExtensionMode.AUTO), HDR("HDR", ExtensionMode.HDR), NIGHT("Đêm", ExtensionMode.NIGHT)
@@ -87,8 +91,21 @@ class CameraController(private val context: Context) {
     private var recording: Recording? = null
     private val sound by lazy { MediaActionSound().apply { load(MediaActionSound.SHUTTER_CLICK) } }
 
+    /** Ống kính máy mở cho ứng dụng dưới dạng camera riêng. */
     var lenses: List<LensInfo> = emptyList()
         private set
+    /** Ống kính nằm trong một camera gộp; máy tự chọn khi zoom, ứng dụng chỉ đọc được đang dùng ống nào. */
+    private var inner: Map<String, List<LensInfo>> = emptyMap()
+    private var bound: LensInfo? = null
+    private val broken = HashSet<String>()
+
+    private data class Live(val focal: Float?, val physicalId: String?, val focus: Float?)
+    @Volatile private var live: Live? = null
+    private val watch = object : CameraCaptureSession.CaptureCallback() {
+        override fun onCaptureCompleted(s: CameraCaptureSession, q: CaptureRequest, r: TotalCaptureResult) {
+            live = Live(r.get(CaptureResult.LENS_FOCAL_LENGTH), r.get(CaptureResult.LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID), r.get(CaptureResult.LENS_FOCUS_DISTANCE))
+        }
+    }
 
     var targetRotation: Int = android.view.Surface.ROTATION_0
         set(v) {
@@ -99,13 +116,10 @@ class CameraController(private val context: Context) {
 
     suspend fun bind(owner: LifecycleOwner, surface: Preview.SurfaceProvider, spec: BindSpec): BoundInfo {
         val p = provider ?: ProcessCameraProvider.awaitInstance(context).also { provider = it }
-        if (lenses.isEmpty()) lenses = p.availableCameraInfos.mapNotNull(::describe)
+        if (lenses.isEmpty()) findLenses(p)
         require(lenses.isNotEmpty()) { "Máy không cho phép ứng dụng truy cập camera nào" }
-        val lens = lenses.firstOrNull { it.id == spec.lensId }
-            ?: lenses.firstOrNull { it.front == spec.front } ?: lenses.first()
-        var selector = CameraSelector.Builder().addCameraFilter { all ->
-            all.filter { runCatching { Camera2CameraInfo.from(it).cameraId == lens.id }.getOrDefault(false) }
-        }.build()
+        val lens = lenses.firstOrNull { it.id == spec.lensId } ?: main(spec.front)
+        var selector = selector(lens)
 
         // Chế độ xử lý của hãng (HDR/Đêm) qua CameraX Extensions, chỉ khi máy công bố hỗ trợ
         val ext = extensions ?: runCatching { ExtensionsManager.getInstanceAsync(context, p).await() }.getOrNull().also { extensions = it }
@@ -118,7 +132,8 @@ class CameraController(private val context: Context) {
         val ratio = if (spec.wide16x9 || spec.video) AspectRatio.RATIO_16_9 else AspectRatio.RATIO_4_3
         val preview = Preview.Builder().setResolutionSelector(
             ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy(ratio, AspectRatioStrategy.FALLBACK_RULE_AUTO)).build(),
-        ).build().also { it.surfaceProvider = surface }
+        ).also { Camera2Interop.Extender(it).setSessionCaptureCallback(watch) }.build().also { it.surfaceProvider = surface }
+        live = null; bound = lens
 
         val caps = Recorder.getVideoCapabilities(info)
         val qualities = caps.getSupportedQualities(androidx.camera.core.DynamicRange.SDR)
@@ -169,27 +184,96 @@ class CameraController(private val context: Context) {
                 tryBind(photo(false).also { imageCapture = it })
             }
         }
-        val z = camera!!.cameraInfo.zoomState.value
+        // Thang zoom chung cho mọi ống cùng phía, tính theo ống chính
+        val spans = usable(lens.front).mapNotNull { l ->
+            runCatching { p.getCameraInfo(selector(l)).zoomState.value }.getOrNull()?.let { l to it.minZoomRatio * l.ratio..it.maxZoomRatio * l.ratio }
+        }
+        mainMinZoom = spans.firstOrNull { it.first.id == main(lens.front).id }?.second?.start ?: 1f
         return BoundInfo(
-            lens, imageCapture?.resolutionInfo?.resolution, z?.minZoomRatio ?: 1f, z?.maxZoomRatio ?: 1f,
+            lens, imageCapture?.resolutionInfo?.resolution, spans.minOfOrNull { it.second.start } ?: 1f, spans.maxOfOrNull { it.second.endInclusive } ?: 1f,
             camera!!.cameraInfo.hasFlashUnit(), uhdr, modes, qualities, chosen, fpsList, note,
         )
     }
 
     fun unbind() { provider?.unbindAll(); camera = null; imageCapture = null; videoCapture = null }
 
-    private fun describe(i: CameraInfo): LensInfo? = runCatching {
-        val c = Camera2CameraInfo.from(i)
-        val front = i.lensFacing == CameraSelector.LENS_FACING_FRONT
-        val f = c.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull()
-        val s = c.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
-        val eq = if (f != null && s != null) equivalentFocal(f, s.width, s.height) else null
-        LensInfo(c.cameraId, front, lensName(front, eq), eq)
-    }.getOrNull()
+    private var mainMinZoom = 1f
 
+    private fun selector(l: LensInfo) = CameraSelector.Builder().addCameraFilter { all ->
+        all.filter { runCatching { Camera2CameraInfo.from(it).cameraId == l.id }.getOrDefault(false) }
+    }.build()
+
+    private fun main(front: Boolean) = lenses.firstOrNull { it.front == front } ?: lenses.first()
+    private fun usable(front: Boolean) = lenses.filter { it.front == front && it.id !in broken }
+
+    private fun findLenses(p: ProcessCameraProvider) {
+        val m = context.getSystemService(CameraManager::class.java)
+        val ids = p.availableCameraInfos.mapNotNull { runCatching { Camera2CameraInfo.from(it).cameraId }.getOrNull() }
+        val all = ids.mapNotNull { id -> runCatching { describe(id, m.getCameraCharacteristics(id)) }.getOrNull() }
+        fun scaled(l: LensInfo): LensInfo {
+            val base = all.first { it.front == l.front }.eqFocal
+            return l.copy(ratio = if (base != null && l.eqFocal != null) l.eqFocal / base else 1f)
+        }
+        inner = ids.associateWith { id ->
+            runCatching { m.getCameraCharacteristics(id).physicalCameraIds }.getOrDefault(emptySet())
+                .mapNotNull { q -> runCatching { scaled(describe(q, m.getCameraCharacteristics(q))) }.getOrNull() }
+        }
+        lenses = all.map(::scaled)
+    }
+
+    private fun describe(id: String, c: CameraCharacteristics): LensInfo {
+        val front = c.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_FRONT
+        val f = c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull()
+        val s = c.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+        val eq = if (f != null && s != null) equivalentFocal(f, s.width, s.height) else null
+        return LensInfo(id, front, lensName(front, eq), eq, f, 1f, c.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f)
+    }
+
+    /** Độ phóng quang học đang thật sự dùng, đọc từ kết quả khung hình chứ không suy đoán. */
+    private fun observed(): Float {
+        val b = bound ?: return 1f
+        val l = live ?: return b.ratio
+        val parts = inner[b.id].orEmpty()
+        parts.firstOrNull { it.id == l.physicalId }?.let { return it.ratio }
+        val f = l.focal ?: return b.ratio
+        if (b.focalMm == null || kotlin.math.abs(f - b.focalMm) < b.focalMm * 0.03f) return b.ratio
+        return parts.firstOrNull { it.focalMm != null && kotlin.math.abs(it.focalMm - f) < f * 0.03f }?.ratio
+            ?: (b.ratio * f / b.focalMm) // máy có đổi ống nhưng không công bố là ống nào: ước lượng theo tiêu cự
+    }
+
+    /** Ống kính nên dùng cho mức zoom [z]. */
+    fun lensFor(z: Float): LensInfo? {
+        val b = bound ?: return null
+        return LensPicker.pick(z, usable(b.front), main(b.front), mainMinZoom, b, observed(), live?.focus)
+    }
+
+    /** Phần phóng to kỹ thuật số trong mức zoom [z]: 1 là hoàn toàn quang học, càng lớn ảnh càng mất nét. */
+    fun digital(z: Float): Float = (z / observed()).coerceAtLeast(1f)
+
+    /** Máy công bố ống này nhưng không mở được: bỏ qua cho tới lần mở ứng dụng sau. */
+    fun exclude(id: String) { if (id != main(false).id && id != main(true).id) broken += id }
+
+    /** Mô tả để hiện cho người dùng. */
+    fun summary(front: Boolean): String {
+        fun name(l: LensInfo) = l.label + (l.eqFocal?.let { " %.0f mm".format(it) } ?: "")
+        val own = usable(front)
+        val parts = own.flatMap { inner[it.id].orEmpty() }.filter { p -> own.none { it.id == p.id } }
+        return "Máy mở cho VTP: " + own.joinToString { name(it) } + if (parts.isEmpty()) "" else ". Máy tự chuyển trong: " + parts.joinToString { name(it) }
+    }
+
+    fun active(): String = observed().let { o -> if (o > 1.3f) "ống tele %.1f×".format(o) else if (o < 0.9f) "ống góc rộng" else "ống chính" }
+
+    /** Đặt lại zoom nếu camera đang ở mức khác với mức hiện trên màn hình. */
+    fun syncZoom(r: Float) {
+        val z = camera?.cameraInfo?.zoomState?.value ?: return
+        val want = (r / (bound?.ratio ?: 1f)).coerceIn(z.minZoomRatio, z.maxZoomRatio)
+        if (kotlin.math.abs(z.zoomRatio - want) > want * 0.02f) zoom(r)
+    }
+
+    /** [r] tính theo ống chính. */
     fun zoom(r: Float) {
         val z = camera?.cameraInfo?.zoomState?.value ?: return
-        camera?.cameraControl?.setZoomRatio(r.coerceIn(z.minZoomRatio, z.maxZoomRatio))
+        camera?.cameraControl?.setZoomRatio((r / (bound?.ratio ?: 1f)).coerceIn(z.minZoomRatio, z.maxZoomRatio))
     }
 
     fun focus(p: MeteringPoint, hold: Boolean) {

@@ -241,6 +241,21 @@ class EngineTest {
         assertTrue(st.delete(a.toString())); assertFalse(st.exists(a.toString())); assertTrue(st.exists(b.toString()))
     }
 
+    @Test fun `zoom chon dung ong kinh`() {
+        fun l(id: String, r: Float, near: Float = 0f) = com.vtp.shotcamera.camera.LensInfo(id, false, id, 24 * r, null, r, near)
+        val main = l("0", 1f, 10f); val wide = l("2", 0.5f); val tele = l("3", 3f, 3f)
+        fun pick(z: Float, cur: com.vtp.shotcamera.camera.LensInfo = main, seen: Float = cur.ratio, focus: Float? = 1f, open: List<com.vtp.shotcamera.camera.LensInfo> = listOf(main, wide, tele), min: Float = 1f) =
+            com.vtp.shotcamera.camera.LensPicker.pick(z, open, main, min, cur, seen, focus).id
+        assertEquals("0", pick(1f)); assertEquals("0", pick(2f))
+        assertEquals("3", pick(3f)); assertEquals("3", pick(5f)); assertEquals("giữ tele khi zoom tiếp", "3", pick(10f, tele))
+        assertEquals("về ống chính khi thu nhỏ", "0", pick(2f, tele)); assertEquals("2", pick(0.5f))
+        assertEquals("máy đã tự đổi sang tele thì không can thiệp", "0", pick(5f, main, seen = 3f))
+        assertEquals("vật quá gần, tele không lấy nét được", "0", pick(5f, focus = 4f)); assertEquals("0", pick(5f, tele, focus = 3f))
+        assertEquals("không nhảy qua lại ở ngưỡng", "0", pick(5f, main, focus = 2.7f)); assertEquals("3", pick(5f, tele, focus = 2.7f))
+        assertEquals("máy không mở tele", "0", pick(5f, open = listOf(main)))
+        assertEquals("camera gộp tự lo góc rộng", "0", pick(0.6f, open = listOf(main), min = 0.5f))
+    }
+
     /** Xuất ảnh minh họa để kiểm tra bằng mắt; chỉ chạy khi đặt VTP_OUT và VTP_PHOTO. */
     @Test fun `xuat anh minh hoa`() {
         val out = System.getProperty("vtp.out").orEmpty()

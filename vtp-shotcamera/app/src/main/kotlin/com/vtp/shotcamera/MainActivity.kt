@@ -73,7 +73,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
-        unlocked = false
+        if (!vm.leavingForCamera) unlocked = false
     }
 
     private fun receive(i: Intent) {

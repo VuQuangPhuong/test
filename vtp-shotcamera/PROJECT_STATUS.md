@@ -1,4 +1,4 @@
-# Tình trạng dự án – phiên bản 1.1.0
+# Tình trạng dự án – phiên bản 1.2.0
 
 Ba mức: **Xong** (có mã, đã kiểm bằng test tự động hoặc trên máy ảo Android 14, xem TEST_REPORT.md; vẫn nên thử lại trên máy thật), **Cần máy thật** (có mã nhưng chưa kiểm được, chỉ kết luận được trên HONOR 400 Pro), **Chưa làm** (không có trong ứng dụng, không có nút giả).
 
@@ -9,7 +9,9 @@ Ba mức: **Xong** (có mã, đã kiểm bằng test tự động hoặc trên m
 | Một ảnh trong thư viện máy, ảnh gốc cất riêng và giữ nguyên byte | Xong |
 | Đóng dấu JPEG không nén lại phần ngoài watermark, tới 200MP | Xong |
 | CameraX: chụp một tấm | Xong |
-| Zoom, lấy nét, flash, hẹn giờ, chụp liên tiếp | Cần máy thật |
+| Tự chuyển ống kính theo mức zoom | Logic đã kiểm bằng test; cần máy thật để biết HONOR mở ống nào |
+| Chụp bằng ứng dụng Camera của máy rồi tự đóng dấu | Xong với camera giả lập; cần máy thật |
+| Lấy nét, flash, hẹn giờ, chụp liên tiếp | Cần máy thật |
 | HDR/Đêm của hãng qua CameraX Extensions, Ultra HDR | Cần máy thật |
 | Nhận ảnh qua Chia sẻ và nhập ảnh | Xong |
 

@@ -120,3 +120,19 @@ Lưu ý: khi vừa mở khung ngắm vừa mở bảng nội dung, máy ảo có
 
 APK công khai `release/VTP-ShotCamera-v1.1.0.apk`, SHA-256:
 `5f5bc3b85807d040a459dfb576e9b452993c782b0506589edf8657ab91bbe31a`
+
+## 8. Bản 1.2.0
+
+Người dùng báo ảnh zoom 5× kém nét hơn ứng dụng Camera của máy. Nguyên nhân tìm thấy trong mã: ứng dụng chỉ mở một camera sau và chỉ đặt mức zoom cho camera đó. Máy nào không tự đổi sang ống tele bên trong thì ảnh 5× chỉ còn khoảng 1/25 số pixel của ống chính rồi phóng to lại. **Chưa xác nhận được HONOR 400 Pro mở ống tele cho ứng dụng ngoài hay không**, cần xem mục Ống kính trên máy thật.
+
+| Việc thử (máy ảo Android 14) | Kết quả |
+|---|---|
+| Test tự động, lint | 14 đạt, 1 bỏ qua; 0 lỗi lint. Có bài kiểm việc chọn ống theo zoom, vật quá gần, không nhảy qua lại |
+| Zoom 5× trên camera chỉ có một ống | Báo “có thể kém nét” và đưa nút chụp bằng Camera của máy |
+| Zoom trên camera gộp nhiều ống | Nhận đúng ống dài 1,6× đang được dùng, không báo nhầm |
+| Chụp qua ứng dụng Camera của máy | Đạt với camera giả lập, trên bản thử trỏ thẳng tới camera đó: ảnh về trùng SHA-256, giữ giờ và GPS gốc, đóng dấu xong |
+| Zoom 5×, rời ứng dụng rồi quay lại | Đạt sau khi sửa |
+| Chuyển sang camera tele tách riêng | Chưa thử được trên máy ảo (không có loại camera này), mới kiểm logic bằng test |
+
+APK công khai `release/VTP-ShotCamera-v1.2.0.apk`, SHA-256:
+`87680b72fcc1f1af56f2dd169c6aab906e3aa06e5c7054d66517ed5be807cf7e`

@@ -25,9 +25,9 @@ object StampState {
 /** Nguồn ảnh – luôn hiển thị nguyên văn cho người dùng để không nhầm ảnh nhập với ảnh chụp trực tiếp. */
 enum class Source(val label: String) {
     CAMERAX("Chụp trực tiếp"),
-    // Ba nguồn dưới không còn tạo mới, giữ lại để đọc ảnh chụp bằng bản 1.0
+    HONOR("Chụp bằng ứng dụng Camera của máy"),
+    // Hai nguồn dưới không còn tạo mới, giữ lại để đọc ảnh chụp bằng bản 1.0
     CAMERA2("Chụp trực tiếp (Camera2 độ phân giải tối đa)"),
-    HONOR("Nhận trực tiếp từ camera mặc định"),
     HONOR_GALLERY("Lấy từ thư mục camera sau khi mở camera mặc định"),
     SHARED("Nhận qua Chia sẻ"),
     IMPORTED("Nhập từ thư viện"),

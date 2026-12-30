@@ -92,17 +92,20 @@ class Pipeline @Inject constructor(
             val exif = ExifFacts.read(tmp)
             val exifFix = exif?.takeIf { it.lat != null }?.let { GeoFix(it.lat!!, it.lng!!, null, it.altitude, it.takenAt ?: 0, fromExif = true) }
             val direct = shot != null
-            val takenAt = if (direct) shot.first else exif?.takenAt
+            // Chụp bằng ứng dụng Camera của máy: giờ và GPS trong EXIF là của đúng lúc bấm máy, đúng hơn lúc quay lại ứng dụng
+            val system = source == Source.HONOR
+            val useExif = !direct || (system && exif?.takenAt != null)
+            val takenAt = if (useExif) exif?.takenAt else shot!!.first
             val timeSource = when {
-                direct -> clockCheck()
+                !useExif -> clockCheck()
                 takenAt != null -> TimeSource.EXIF
                 else -> TimeSource.MISSING
             }
             // Ảnh nhập chỉ dùng GPS của chính nó, không bao giờ lấy vị trí hiện tại
-            var fix = if (direct) shot.second ?: exifFix else exifFix
+            var fix = when { system -> exifFix ?: shot?.second; direct -> shot.second ?: exifFix; else -> exifFix }
             if (s.personalMode) fix = null
             if (fix != null && fix.address == null) fix = fix.copy(address = location.address(fix.lat, fix.lng))
-            val heading = if (direct) orientation.heading.value else exif?.heading
+            val heading = if (direct && !system) orientation.heading.value else exif?.heading
             val project = if (s.personalMode) null else dao.project(s.job.projectId)
             val job = if (s.personalMode) com.vtp.shotcamera.data.JobInfo(note = s.job.note) else s.job
             val profile = if (s.personalMode) com.vtp.shotcamera.data.Profile(name = s.profile.name) else s.profile

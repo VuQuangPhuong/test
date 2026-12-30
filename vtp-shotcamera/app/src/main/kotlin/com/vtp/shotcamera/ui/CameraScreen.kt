@@ -143,6 +143,26 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { granted = has(Manifest.permission.CAMERA) }
 
+    // --- Chụp bằng ứng dụng Camera của máy, ảnh trả thẳng về đây ---
+    var systemPath by rememberSaveable { mutableStateOf<String?>(null) } // giữ được khi camera chiếm RAM và hệ thống tắt ứng dụng
+    var systemFix by remember { mutableStateOf<GeoFix?>(null) }
+    val systemShot = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        vm.leavingForCamera = false
+        val f = systemPath?.let(::File)
+        systemPath = null
+        if (f != null && f.length() > 0) vm.ingestShot(Source.HONOR, f, vm.pipeline.snapshot(settings).let { it.first to (it.second ?: systemFix) }, config) else f?.delete()
+    }
+    fun openSystemCamera() {
+        val f = File(File(ctx.cacheDir, "capture").apply { mkdirs() }, "system_${System.currentTimeMillis()}.jpg")
+        systemPath = f.path
+        systemFix = vm.pipeline.snapshot(settings).second
+        vm.leavingForCamera = true
+        runCatching {
+            systemShot.launch(Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f))
+                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        }.onFailure { vm.leavingForCamera = false; systemPath = null; vm.say("Không mở được ứng dụng Camera của máy") }
+    }
+
     // --- Cảm biến & vòng đời ---
     LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.orientation.start(); if (settings.gps) vm.location.start() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.orientation.stop(); vm.location.stop() }
@@ -174,11 +194,13 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
         snapshotFlow { capturing }.first { !it }
         try {
             val i = controller.bind(owner, previewView.surfaceProvider, BindSpec(mode == Mode.VIDEO, lensId, front, settings.wide16x9, settings.ultraHdr, enhance, quality, fps))
-            info = i; error = null; zoom = 1f; torch = false
+            info = i; error = null; torch = false
+            zoom = zoom.coerceIn(i.minZoom, i.maxZoom); controller.zoom(zoom) // đổi ống kính nhưng giữ mức zoom người dùng chọn
             controller.flash(flash)
             i.note?.let(vm::say)
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
-            error = e.message ?: "Không mở được camera"
+            val l = lensId
+            if (l != null) { controller.exclude(l); lensId = null } else error = e.message ?: "Không mở được camera"
         }
     }
     // Camera bị ứng dụng khác giữ hoặc mở quá chậm thì CameraX có thể bỏ cuộc mà không báo; tự nối lại tối đa 3 lần
@@ -194,6 +216,29 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
         vm.say("Camera không phản hồi. Đóng ứng dụng khác đang dùng camera rồi mở lại VTP.")
     }
     LaunchedEffect(flash) { controller.flash(flash) }
+
+    // Camera đóng rồi mở lại (rời ứng dụng, mở camera của máy) thì CameraX đưa zoom về 1×: đặt lại đúng mức đang hiện
+    val latestZoom by rememberUpdatedState(zoom)
+    DisposableEffect(owner) {
+        val o = androidx.lifecycle.Observer<PreviewView.StreamState> { if (it == PreviewView.StreamState.STREAMING) controller.zoom(latestZoom) }
+        previewView.previewStreamState.observe(owner, o)
+        onDispose { previewView.previewStreamState.removeObserver(o) }
+    }
+
+    // --- Tự chọn ống kính theo mức zoom ---
+    var digital by remember { mutableFloatStateOf(1f) }
+    LaunchedEffect(info, zoom) {
+        digital = 1f
+        if (info == null) return@LaunchedEffect
+        while (true) {
+            delay(700) // đợi ngừng zoom và máy tự đổi ống xong
+            if (recording || capturing || shooting) continue
+            val want = controller.lensFor(zoom)
+            if (want != null && want.id != info?.lens?.id) { lensId = want.id; return@LaunchedEffect }
+            controller.syncZoom(zoom)
+            digital = controller.digital(zoom)
+        }
+    }
 
     // --- Chụp ---
     fun captureFile() = File(File(ctx.cacheDir, "capture").apply { mkdirs() }, "shot_${System.nanoTime()}.jpg")
@@ -325,6 +370,15 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
                     if (flashFrame) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
                     error?.let { Text(it, Modifier.align(Alignment.Center).padding(24.dp), color = Danger, textAlign = TextAlign.Center) }
                 }
+                if (granted && mode != Mode.VIDEO && digital >= 2.4f) Row(
+                    Modifier.align(Alignment.TopEnd).padding(8.dp).widthIn(max = 210.dp).clip(RoundedCornerShape(12.dp)).background(Color2.scrim)
+                        .clickable { leave { openSystemCamera() } }.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column {
+                        Text("Zoom ${"%.0f".format(zoom)}× có thể kém nét", color = Yellow, style = MaterialTheme.typography.labelMedium)
+                        Text("Chụp bằng Camera của máy ›", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
                 if (recording) Row(Modifier.align(Alignment.TopCenter).padding(10.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xCCB3261E)).padding(horizontal = 12.dp, vertical = 5.dp)) {
                     val s = recordNs / 1_000_000_000
                     Text((if (paused) "Tạm dừng " else "● ") + "%02d:%02d".format(s / 60, s % 60), color = Color.White, style = MaterialTheme.typography.labelLarge)
@@ -350,11 +404,6 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
                 val label = if (on && abs(zoom - z) > 0.05f) "%.1f".format(zoom) else if (z < 1) "%.1f".format(z) else "${z.roundToInt()}"
                 Box(Modifier.padding(3.dp).size(width = if (on) 44.dp else 38.dp, height = 34.dp).clip(RoundedCornerShape(17.dp)).background(if (on) Color(0xFF33363E) else Color.Transparent)
                     .clickable { zoom = z; controller.zoom(z) }, Alignment.Center) { Text(label + if (on) "×" else "", color = if (on) Orange else Color.White, style = MaterialTheme.typography.labelMedium) }
-            }
-            // Chỉ hiện khi máy tách các ống kính sau thành camera riêng
-            val back = controller.lenses.filter { it.front == front }
-            if (back.size > 1) for (l in back) Box(Modifier.padding(3.dp).height(34.dp).clip(RoundedCornerShape(17.dp)).background(if (l.id == i.lens?.id) Color(0xFF33363E) else Panel).clickable { lensId = l.id }.padding(horizontal = 12.dp), Alignment.Center) {
-                Text("${l.label} ${l.eqFocal?.roundToInt()?.let { "$it mm" } ?: l.id}", color = if (l.id == i.lens?.id) Orange else Silver, style = MaterialTheme.typography.labelSmall)
             }
             Spacer(Modifier.width(12.dp))
         }
@@ -401,7 +450,7 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
                 Alignment.Center,
             ) { if (recording) Box(Modifier.size(26.dp).clip(RoundedCornerShape(5.dp)).background(Color.White)) }
             if (recording) RoundIcon(if (paused) Icons.Default.PlayArrow else Icons.Default.Pause, "Tạm dừng", iconTurn) { if (paused) controller.resumeVideo() else controller.pauseVideo() }
-            else RoundIcon(Icons.Default.Cameraswitch, "Đổi camera", iconTurn) { front = !front; lensId = null }
+            else RoundIcon(Icons.Default.Cameraswitch, "Đổi camera", iconTurn) { front = !front; lensId = null; zoom = 1f }
         }
     }
 
@@ -426,6 +475,11 @@ fun CameraScreen(vm: MainViewModel, tab: (String) -> Unit, go: (String) -> Unit)
                     if (modes.size > 1) ChipRow(modes.map { it to it.label }, enhance) { enhance = it }
                     else Text("Máy này không mở HDR/Đêm của hãng cho ứng dụng khác.", style = MaterialTheme.typography.bodySmall, color = Silver)
                     if (info?.ultraHdrAvailable == true) ToggleRow("Ultra HDR", settings.ultraHdr, "Lưu thêm dữ liệu dải sáng rộng trong JPEG") { v -> vm.edit { it.copy(ultraHdr = v) } }
+                }
+                Section("Ống kính") {
+                    Text(controller.summary(front), color = Silver, style = MaterialTheme.typography.bodySmall)
+                    if (info != null) Text("Đang dùng ${controller.active()}, zoom ${"%.1f".format(zoom)}×" + if (digital > 1.2f) ", trong đó phóng to kỹ thuật số ${"%.1f".format(digital)}×" else "", color = Silver, style = MaterialTheme.typography.bodySmall)
+                    if (mode != Mode.VIDEO) TextButton({ sheet = null; leave { openSystemCamera() } }) { Text("Chụp bằng ứng dụng Camera của máy") }
                 }
                 Section("Hỗ trợ khung ngắm") {
                     ToggleRow("Lưới 3×3", settings.grid) { v -> vm.edit { it.copy(grid = v) } }

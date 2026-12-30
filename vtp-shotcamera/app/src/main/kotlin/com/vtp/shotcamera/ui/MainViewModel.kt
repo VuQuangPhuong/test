@@ -79,6 +79,8 @@ class MainViewModel @Inject constructor(
 
     /** Có ảnh gửi tới qua Chia sẻ: chuyển sang thư viện. */
     val openGallery = MutableStateFlow(false)
+    /** Đang mở ứng dụng Camera của máy: quay lại không bắt mở khóa lần nữa. */
+    var leavingForCamera = false
     /** Ảnh đang chọn trong thư viện để lập báo cáo / ghép. */
     val selection = MutableStateFlow<Set<Long>>(emptySet())
 

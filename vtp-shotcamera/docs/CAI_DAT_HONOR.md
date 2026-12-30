@@ -4,7 +4,7 @@ Tên mục có thể khác đôi chút tùy phiên bản MagicOS.
 
 ## Cài lần đầu
 
-1. Chép `VTP-ShotCamera-v1.1.0.apk` vào máy và mở bằng ứng dụng **Files**.
+1. Chép `VTP-ShotCamera-v1.2.0.apk` vào máy và mở bằng ứng dụng **Files**.
 2. Khi máy hỏi, bật **Cho phép cài ứng dụng từ nguồn này** cho Files.
 3. Nếu máy cảnh báo ứng dụng chưa qua kiểm duyệt: đây là thông báo thường gặp với APK cài ngoài cửa hàng. Chọn tiếp tục nếu file lấy đúng từ nguồn bạn tin.
 4. Mở ứng dụng, cho phép **Camera** và **Vị trí → Vị trí chính xác**.
@@ -17,7 +17,7 @@ Tên mục có thể khác đôi chút tùy phiên bản MagicOS.
 
 ## Chất lượng ảnh
 
-Ứng dụng chụp thẳng bằng camera của máy ở độ phân giải cao nhất mà máy cho phép và không nén lại ảnh. Muốn dùng ảnh chụp từ ứng dụng Camera của HONOR (ví dụ HIGH-RES), chọn ảnh trong Thư viện máy → **Chia sẻ → VTP ShotCamera**, ảnh sẽ được đóng dấu đúng độ phân giải gốc.
+Ứng dụng chụp thẳng bằng camera của máy ở độ phân giải cao nhất mà máy cho phép và không nén lại ảnh. Zoom xa mà khung ngắm báo “có thể kém nét” thì chạm vào đó để chụp bằng ứng dụng Camera của HONOR, ảnh tự trả về VTP. Với ảnh đã chụp sẵn (ví dụ HIGH-RES), chọn ảnh trong Thư viện máy → **Chia sẻ → VTP ShotCamera**, ảnh sẽ được đóng dấu đúng độ phân giải gốc.
 
 ## Cập nhật
 
