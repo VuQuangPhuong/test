@@ -16,6 +16,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
 public class MainActivity extends Activity {
+    private static final boolean XIAOMI = Build.MANUFACTURER.toLowerCase(java.util.Locale.US).matches("xiaomi|redmi|poco");
     private WebView web;
 
     @Override protected void onCreate(Bundle b) {
@@ -28,6 +29,9 @@ public class MainActivity extends Activity {
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html"); // chỉ nạp trang có sẵn trong ứng dụng, không dùng mạng
     }
+
+    // Mỗi lần quay lại ứng dụng: báo bù ngay nếu máy đã chặn chuông
+    @Override protected void onResume() { super.onResume(); Alarms.refresh(getApplicationContext()); }
 
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
 
@@ -49,12 +53,24 @@ public class MainActivity extends Activity {
 
     private final class Bridge {
         @JavascriptInterface public void setAlarms(String json) { Alarms.replaceAll(getApplicationContext(), json); }
-        @JavascriptInterface public void stop() { Alarms.stopRinging(getApplicationContext()); }
+        @JavascriptInterface public void stop() { Alarms.silence(); }
         @JavascriptInterface public void test() {
-            Alarms.set(getApplicationContext(), Alarms.TEST_ID, System.currentTimeMillis() + 10000, "Thử chuông", "Chuông và rung đang hoạt động tốt.", 30);
+            Alarms.test(getApplicationContext());
         }
         @JavascriptInterface public String missing() { return MainActivity.this.missing(); }
         @JavascriptInterface public boolean muted() { return getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_ALARM) == 0; }
+        @JavascriptInterface public String log() { return "Bản 1.1, " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\n" + Alarms.log(getApplicationContext()); }
+        @JavascriptInterface public boolean xiaomi() { return XIAOMI; }
+        /** Mở trang "Tự khởi chạy" hoặc trang quyền khác của Xiaomi. Tên trang có thể đổi theo phiên bản, nên có đường lui. */
+        @JavascriptInterface public void xiaomiPage(final boolean autostart) {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                try {
+                    startActivity(autostart
+                        ? new Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")
+                        : new Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", getPackageName()));
+                } catch (RuntimeException e) { open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); }
+            }});
+        }
         @JavascriptInterface public void copy(final String s) {
             runOnUiThread(new Runnable() { @Override public void run() {
                 getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Nhật ký sạc", s));

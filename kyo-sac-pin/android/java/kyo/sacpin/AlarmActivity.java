@@ -46,11 +46,11 @@ public class AlarmActivity extends Activity {
         body.setPadding(0, dp(10), 0, dp(36));
         box.addView(body);
         box.addView(button("Tắt chuông", 0xffffffff, 0xff14151a, new View.OnClickListener() {
-            @Override public void onClick(View v) { Alarms.stopRinging(AlarmActivity.this); finish(); }
+            @Override public void onClick(View v) { Alarms.silence(); finish(); }
         }));
         box.addView(button("Tắt chuông và mở ứng dụng", 0x33ffffff, 0xffffffff, new View.OnClickListener() {
             @Override public void onClick(View v) {
-                Alarms.stopRinging(AlarmActivity.this);
+                Alarms.silence();
                 startActivity(new Intent(AlarmActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 finish();
             }

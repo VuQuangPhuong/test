@@ -167,6 +167,7 @@ dialog{margin:auto}#toast{bottom:28px}
       <div><dt>Điện lưới</dt><dd id="kKwh"></dd></div>
       <div><dt>Tiền điện</dt><dd id="kCost"></dd></div>
     </dl>
+    <button class="btn" id="warn" style="width:100%;margin-top:18px;color:light-dark(#b3300f,#ff9d80)" hidden>Chuông có thể bị máy chặn. Bấm để sửa</button>
     <div class="acts">
       <button class="btn pri" id="bStart" data-when="idle ready">Đã cắm sạc, hẹn giờ rút</button>
       <button class="btn" id="bCool" data-when="idle"></button>
@@ -194,6 +195,9 @@ dialog{margin:auto}#toast{bottom:28px}
   <div class="set" id="phone" hidden><h3>Chuông điện thoại</h3>
     <p class="lead" id="pStat"></p>
     <div class="acts" style="margin-top:14px"><button class="btn pri" id="bGrant">Cấp quyền tiếp theo</button><button class="btn" id="bTest">Thử chuông sau 10 giây</button></div>
+    <div id="mi" hidden><p class="note">Máy Xiaomi hay tự tắt ứng dụng chạy nền. Hãy bật hai mục này cho Sạc Kyo, ứng dụng không tự bật được.</p>
+      <div class="acts" style="margin-top:12px"><button class="btn" id="bAuto">1. Bật Tự khởi chạy</button><button class="btn" id="bPop">2. Cho hiện trên màn hình khoá</button></div></div>
+    <details style="margin-top:16px"><summary style="cursor:pointer;padding:10px 0;color:var(--link);font-weight:500">Nhật ký chuông (gửi khi cần báo lỗi)</summary><pre id="pLog" style="font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0"></pre><button class="txt" id="bLog" style="margin-left:-8px">Sao chép</button></details>
   </div>
   <div class="set"><h3>Nhắc giờ</h3>
     <label><span>Chờ pin nguội<small>Sau khi vừa chạy ngoài đường về</small></span><span class="unit"><input id="coolMin" type="number" min="1" max="120" inputmode="numeric" required>phút</span></label>
@@ -364,10 +368,13 @@ const fillForm=()=>fields.forEach(f=>{if(document.activeElement!==$(f))$(f).valu
 if(app){
   $('phone').hidden=false;$('webNote').hidden=true;
   const need={notif:'Còn thiếu quyền hiện thông báo.',exact:'Còn thiếu quyền đặt báo thức đúng giờ.',full:'Còn thiếu quyền hiện báo thức trên màn hình khoá.',battery:'Nên cho phép chạy nền không giới hạn, để máy không chặn báo thức.'};
-  const check=()=>{const m=app.missing();txt($('pStat'),need[m]||(app.muted()?'Âm lượng báo thức đang ở mức 0. Hãy tăng lên để nghe chuông.':'Đã sẵn sàng. Chuông vẫn kêu và rung khi tắt màn hình.'));$('bGrant').hidden=!m};
+  const check=()=>{const m=app.missing();txt($('pStat'),need[m]||'Đã đủ quyền. Bấm thử chuông rồi chuyển sang ứng dụng khác để kiểm tra.');$('bGrant').hidden=!m;$('warn').hidden=!m&&!(mi&&!dev.auto);txt($('pLog'),app.log())};
+  const mi=app.xiaomi();$('mi').hidden=!mi;
+  $('bAuto').onclick=()=>{dev.auto=true;store(DEV,dev);app.xiaomiPage(true)};$('bPop').onclick=()=>app.xiaomiPage(false);
+  $('bLog').onclick=()=>{app.copy(app.log());toast('Đã sao chép nhật ký chuông')};$('warn').onclick=()=>{location.hash='cai-dat'};
   $('bGrant').onclick=()=>app.grant();
-  $('bTest').onclick=()=>{app.test();toast('Khoá màn hình rồi chờ 10 giây')};
-  check();setInterval(()=>{if(!$('v-cai-dat').hidden)check()},1000);
+  $('bTest').onclick=()=>{app.test();toast('Chuyển sang ứng dụng khác rồi chờ 10 giây')};
+  check();setInterval(check,1500);
 }
 
 // ===== Nhật ký =====
