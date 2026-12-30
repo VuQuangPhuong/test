@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.DoNha" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/nen</item>
+    </style>
+    <color name="nen">#F4F6F8</color>
+    <color name="icon_nen">#0B2E4F</color>
+</resources>
